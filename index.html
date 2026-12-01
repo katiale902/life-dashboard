@@ -572,39 +572,60 @@
     #categoryList input[type=color] { width:44px; height:36px; padding:2px; }
     #categoryManager { margin:16px 0; }
     button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible { outline:2px solid #73528c; outline-offset:3px; }
+  
+    :root { --bg:#f8f5fa; --card:#fff; --panel:#f2eaf6; --text:#38283f; --muted:#705d78; --border:#e6dce9; --shadow:none; }
+    .sidebar { background:#f1eaf5; color:var(--text); border-right:1px solid var(--border); width:208px; padding:32px 16px; overflow:auto; }
+    .logo { font-size:2.6rem; color:var(--text); margin-bottom:32px; }
+    .logo .accent { color:#9874b0; }
+    .nav { color:#594461; font-weight:500; border-radius:10px; }
+    .nav.active,.nav:hover { background:#e2d3ee; color:#38283f; }
+    .main { min-width:0; max-width:1440px; padding:clamp(20px,4vw,56px); margin:0 auto; }
+    .topbar { margin-bottom:28px; align-items:center; }
+    h1 { font-size:clamp(2.4rem,5vw,4rem); line-height:1.1; }
+    h2 { font-size:1.75rem; }
+    .hero-card { min-width:0; background:#f1dfe9; padding:24px; }
+    .energy-button { color:#594461; background:#e6cddc; }
+    .energy-button.selected { background:#73528c; color:white; }
+    .voice-panel { background:#38283f; color:#fff; border-radius:22px; padding:clamp(20px,3vw,32px); }
+    .voice-panel label,.voice-panel #voiceStatus { color:#e9dff5; }
+    .voice-panel textarea { display:block; width:100%; min-height:84px; background:#fff; color:#38283f; border-radius:12px; margin:10px 0; }
+    .voice-panel button { margin:6px 8px 6px 0; }
+    .voice-panel #inboxList { color:#fff; }
+    .voice-panel #inboxList button { color:#38283f; }
+    .card,.stat,.goal-card,.project-card,.task-item,.insight-card,.hero-card,.recommendation { border-radius:18px; box-shadow:none; }
+    .stat { padding:22px; }
+    .stat-value { font-weight:500; font-variant-numeric:tabular-nums; }
+    .area-card { border-radius:16px; }
+    .primary { background:#73528c; color:white; }
+    .secondary { color:#594461; background:#eee5f3; }
+    #locationSettings,#categoryManager { padding:12px 0; }
+    #nameForm:not([hidden]),#locationForm { display:grid; gap:10px; margin:12px 0; }
+    #dataBackupSection { margin-top:32px; }
+    @media(max-width:760px) {
+      .sidebar { position:sticky; top:0; z-index:5; width:100%; height:auto; padding:8px 12px; display:flex; align-items:center; gap:4px; overflow-x:auto; border-bottom:1px solid var(--border); }
+      .logo { font-size:1.6rem; margin:0 8px 0 0; padding:4px; }
+      .nav { width:auto; flex:none; margin:0; padding:10px; white-space:nowrap; }
+      .main { padding:20px 16px; }
+      .stats-grid,.areas-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .stat { padding:14px; }
+    }
+    @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
   </style>
 </head>
 <body>
   <div class="app">
     <aside class="sidebar">
-      <div class="logo">Life<span class="accent">Dashboard</span></div>
-      <button class="nav active" data-page="today">🏠 Today</button>
-      <button class="nav" data-page="goals">🎯 Goals</button>
-      <button class="nav" data-page="projects">📁 Projects</button>
-      <button class="nav" data-page="history">📅 History</button>
-      <button class="nav" data-page="planner">🗓 Planner</button>
-      <button class="nav" data-page="insights">🧠 Insights</button>
+      <div class="logo">life<span class="accent">.</span></div>
+      <button class="nav active" data-page="today">Today</button>
+      <button class="nav" data-page="goals">Goals</button>
+      <button class="nav" data-page="projects">Projects</button>
+      <button class="nav" data-page="history">History</button>
+      <button class="nav" data-page="planner">Planner</button>
+      <button class="nav" data-page="insights">Insights</button>
     </aside>
 
     <main class="main">
       <div id="today" class="page active">
-        <div class="section card" id="dataBackupSection" style="padding: 20px 22px; margin-bottom: 24px;">
-          <div class="section-head">
-            <div>
-              <h2>Data & backups</h2>
-              <p class="muted">Keep your personal system safe.</p>
-            </div>
-            <span>☁️</span>
-          </div>
-          <p class="muted" style="margin-bottom: 14px;">Export a backup of your goals, projects, tasks, and history.</p>
-          <p id="recoveryMessage" role="alert" hidden></p>
-          <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <button class="primary" id="exportBtn">↓ Export backup</button>
-            <button class="secondary" id="importBtn">↑ Restore backup</button>
-          </div>
-          <input type="file" id="backupFile" accept="application/json" style="display:none;" />
-        </div>
-
         <div class="topbar">
           <div>
             <div class="eyebrow">Your life, one step at a time</div>
@@ -615,13 +636,14 @@
 
           <div class="hero-card">
             <div class="energy-row">
-              <span>⚡ Today's energy</span>
+              <span>Today's capacity</span>
               <span style="color: var(--purple-strong);"> <span id="energyValue">5</span>/10</span>
             </div>
             <div id="energyButtons" class="energy-badges"></div>
           </div>
         </div>
 
+<section class="section voice-panel" aria-labelledby="inboxHeading"><h2 id="inboxHeading">Clear your mind.</h2><form id="inboxForm"><label for="inboxText">What's on your mind?</label><textarea id="inboxText" maxlength="500" required></textarea><button type="button" class="secondary" id="voiceCapture">Speak</button><p id="voiceStatus" role="status" aria-live="polite">Voice input may use your browser provider’s speech service. Review before saving.</p><button class="primary" type="submit">Capture</button></form><div id="inboxList"></div></section>
         <div class="stats-grid">
           <div class="stat">
             <div class="stat-label">Active goals</div>
@@ -642,16 +664,23 @@
         </div>
 
         <div class="recommendation">
-          <strong>🧠 Today's recommendation</strong>
-          <label for="dailyMinutes">Available focus time (minutes)</label> <input id="dailyMinutes" type="number" min="5" max="480" step="5" value="60"><p id="recommendationText" class="muted" aria-live="polite"></p>
+          <strong>Your daily plan</strong>
+          <label for="dailyMinutes">Available focus time (minutes)</label> <input id="dailyMinutes" type="number" min="0" max="480" step="5" value="60"><p id="recommendationText" class="muted" aria-live="polite"></p>
         </div>
 
+        <div class="section">
+          <div class="section-head">
+            <h2>Today’s focus</h2>
+            <button class="primary" id="addTaskBtn">＋ Add action</button>
+          </div>
+          <div id="taskList" class="task-list"></div>
+        </div>
         <div class="section">
           <div class="section-head">
             <h2>Life areas</h2>
             <button class="primary" id="addGoalBtn">＋ Add goal</button>
           </div>
-          <div id="areasGrid" class="areas-grid"></div><details id="categoryManager"><summary>Manage categories</summary><div id="categoryList"></div><button type="button" class="secondary" id="addCategory">Add category</button></details><section class="section" aria-labelledby="inboxHeading"><h2 id="inboxHeading">Brain dump</h2><form id="inboxForm"><label for="inboxText">What's on your mind?</label><textarea id="inboxText" maxlength="500" required></textarea><button type="button" class="secondary" id="voiceCapture">🎙 Speak</button><p id="voiceStatus" role="status" aria-live="polite">Voice input may use your browser provider’s speech service. Review before saving.</p><button class="primary" type="submit">Capture</button></form><div id="inboxList"></div></section><section class="section"><h2>Daily habits</h2><form id="habitForm"><label for="habitName">Habit</label><input id="habitName" maxlength="120" required><button class="primary" type="submit">Add habit</button></form><div id="habitList"></div></section>
+          <div id="areasGrid" class="areas-grid"></div><details id="categoryManager"><summary>Manage categories</summary><div id="categoryList"></div><button type="button" class="secondary" id="addCategory">Add category</button></details><section class="section"><h2>Daily habits</h2><form id="habitForm"><label for="habitName">Habit</label><input id="habitName" maxlength="120" required><button class="primary" type="submit">Add habit</button></form><div id="habitList"></div></section>
         </div>
 
         <div class="section">
@@ -661,13 +690,23 @@
           <div id="goalsList" class="goals-grid"></div>
         </div>
 
-        <div class="section">
+        <div class="section card" id="dataBackupSection" style="padding: 20px 22px; margin-bottom: 24px;">
           <div class="section-head">
-            <h2>Best next actions</h2>
-            <button class="primary" id="addTaskBtn">＋ Add action</button>
+            <div>
+              <h2>Data & backups</h2>
+              <p class="muted">Keep your personal system safe.</p>
+            </div>
+            <span>☁️</span>
           </div>
-          <div id="taskList" class="task-list"></div>
+          <p class="muted" style="margin-bottom: 14px;">Export a backup of your goals, projects, tasks, and history.</p>
+          <p id="recoveryMessage" role="alert" hidden></p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="primary" id="exportBtn">↓ Export backup</button>
+            <button class="secondary" id="importBtn">↑ Restore backup</button>
+          </div>
+          <input type="file" id="backupFile" accept="application/json" style="display:none;" />
         </div>
+
       </div>
 
       <div id="goals" class="page">
