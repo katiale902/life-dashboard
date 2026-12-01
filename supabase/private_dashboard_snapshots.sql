@@ -1,0 +1,17 @@
+create table public.dashboard_members (user_id uuid primary key references auth.users(id) on delete cascade);
+alter table public.dashboard_members enable row level security;
+revoke all on public.dashboard_members from public, anon, authenticated;
+grant select on public.dashboard_members to authenticated;
+create policy own_membership on public.dashboard_members for select to authenticated using (user_id = (select auth.uid()));
+create table public.dashboard_snapshots (user_id uuid primary key references public.dashboard_members(user_id) on delete cascade default auth.uid(), payload jsonb not null check (jsonb_typeof(payload) = 'object' and octet_length(payload::text) <= 2000000), revision bigint not null default 1 check (revision > 0), updated_at timestamptz not null default now());
+alter table public.dashboard_snapshots enable row level security;
+revoke all on public.dashboard_snapshots from public, anon, authenticated;
+grant select on public.dashboard_snapshots to authenticated;
+grant insert(payload) on public.dashboard_snapshots to authenticated;
+grant update(payload) on public.dashboard_snapshots to authenticated;
+create policy read_own on public.dashboard_snapshots for select to authenticated using (user_id = (select auth.uid()) and exists (select 1 from public.dashboard_members m where m.user_id = (select auth.uid())) and coalesce((select auth.jwt())->>'is_anonymous','false') = 'false');
+create policy insert_own on public.dashboard_snapshots for insert to authenticated with check (user_id = (select auth.uid()) and exists (select 1 from public.dashboard_members m where m.user_id = (select auth.uid())) and coalesce((select auth.jwt())->>'is_anonymous','false') = 'false');
+create policy update_own on public.dashboard_snapshots for update to authenticated using (user_id = (select auth.uid()) and exists (select 1 from public.dashboard_members m where m.user_id = (select auth.uid())) and coalesce((select auth.jwt())->>'is_anonymous','false') = 'false') with check (user_id = (select auth.uid()) and exists (select 1 from public.dashboard_members m where m.user_id = (select auth.uid())) and coalesce((select auth.jwt())->>'is_anonymous','false') = 'false');
+create function public.bump_dashboard_revision() returns trigger language plpgsql security invoker set search_path = '' as $$ begin new.revision := old.revision + 1; new.updated_at := now(); return new; end; $$;
+revoke execute on function public.bump_dashboard_revision() from public, anon, authenticated;
+create trigger dashboard_revision before update on public.dashboard_snapshots for each row execute function public.bump_dashboard_revision();
