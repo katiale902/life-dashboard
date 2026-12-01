@@ -561,6 +561,17 @@
       .section-head { display: block; }
       .modal-box { padding: 18px; }
     }
+   
+    :root { --bg:#faf7fb; --text:#38283f; --muted:#705d78; --purple:#73528c; --purple-strong:#65437e; --purple-soft:#e9dff5; --pink-soft:#f4e1e9; --border:#e6dce9; --shadow:0 3px 12px rgba(56,40,63,.035); }
+    h1,h2,h3,.logo { font-family:Garamond,Georgia,serif; font-weight:500; letter-spacing:-.025em; }
+    .sidebar { background:#38283f; }
+    .card,.stat,.goal-card,.project-card,.task-item,.insight-card,.hero-card { border-radius:12px; }
+    .stat:nth-child(even) { background:var(--pink-soft); }
+    #categoryList > div { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; }
+    #categoryList input[type=text] { flex:1; min-width:100px; }
+    #categoryList input[type=color] { width:44px; height:36px; padding:2px; }
+    #categoryManager { margin:16px 0; }
+    button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible { outline:2px solid #73528c; outline-offset:3px; }
   </style>
 </head>
 <body>
@@ -640,7 +651,7 @@
             <h2>Life areas</h2>
             <button class="primary" id="addGoalBtn">＋ Add goal</button>
           </div>
-          <div id="areasGrid" class="areas-grid"></div><section class="section" aria-labelledby="inboxHeading"><h2 id="inboxHeading">Brain dump</h2><form id="inboxForm"><label for="inboxText">What's on your mind?</label><textarea id="inboxText" maxlength="500" required></textarea><button type="button" class="secondary" id="voiceCapture">🎙 Speak</button><p id="voiceStatus" role="status" aria-live="polite">Voice input may use your browser provider’s speech service. Review before saving.</p><button class="primary" type="submit">Capture</button></form><div id="inboxList"></div></section><section class="section"><h2>Daily habits</h2><form id="habitForm"><label for="habitName">Habit</label><input id="habitName" maxlength="120" required><button class="primary" type="submit">Add habit</button></form><div id="habitList"></div></section>
+          <div id="areasGrid" class="areas-grid"></div><details id="categoryManager"><summary>Manage categories</summary><div id="categoryList"></div><button type="button" class="secondary" id="addCategory">Add category</button></details><section class="section" aria-labelledby="inboxHeading"><h2 id="inboxHeading">Brain dump</h2><form id="inboxForm"><label for="inboxText">What's on your mind?</label><textarea id="inboxText" maxlength="500" required></textarea><button type="button" class="secondary" id="voiceCapture">🎙 Speak</button><p id="voiceStatus" role="status" aria-live="polite">Voice input may use your browser provider’s speech service. Review before saving.</p><button class="primary" type="submit">Capture</button></form><div id="inboxList"></div></section><section class="section"><h2>Daily habits</h2><form id="habitForm"><label for="habitName">Habit</label><input id="habitName" maxlength="120" required><button class="primary" type="submit">Add habit</button></form><div id="habitList"></div></section>
         </div>
 
         <div class="section">
@@ -1003,15 +1014,33 @@
       });
     }
 
+    function categories() {
+      if (!state.categories) {
+        state.categories = [['finance','Finance','#C9DFCD'],['business','Business','#D9C8EE'],['career','Career','#CADCF0'],['personal','Personal','#F2D6E4'],['health','Health','#C8E5DF'],['home','Home','#F3D5C0'],['education','Education','#F3E8B9'],['travel','Travel','#CCD0F2'],['creativity','Creativity','#E5B9CE'],['relationships','Relationships','#F2C2BB'],['spirituality','Spirituality','#E4C9E9'],['misc','Miscellaneous','#DDDCE4'],['uncategorized','Uncategorized','#DDDCE4']].map(([key,label,color])=>({key,label,color}));
+        for(const goal of state.goals) if(!state.categories.some(c=>c.key===goal.area)) state.categories.push({key:goal.area,label:goal.area,color:'#DDDCE4'});
+      }
+      return state.categories;
+    }
+    function renderCategoryManager() {
+      const list=document.getElementById('categoryList');
+      const select=document.getElementById('goalArea');
+      const previous=select.value;
+      list.replaceChildren(); select.replaceChildren();
+      for(const category of categories()) {
+        const option=document.createElement('option'); option.value=category.key; option.textContent=category.label; select.append(option);
+        const row=document.createElement('div');
+        const name=document.createElement('input'); name.type='text'; name.value=category.label; name.maxLength=60; name.setAttribute('aria-label','Category name');
+        const color=document.createElement('input'); color.type='color'; color.value=category.color; color.setAttribute('aria-label','Category color');
+        const save=document.createElement('button'); save.type='button'; save.className='secondary'; save.textContent='Save';
+        save.onclick=()=>{if(!name.value.trim())return; category.label=name.value.trim(); category.color=color.value; persist(); renderDashboard();};
+        const remove=document.createElement('button'); remove.type='button'; remove.className='secondary'; remove.textContent='Remove'; remove.disabled=category.key==='uncategorized';
+        remove.onclick=()=>{if(!confirm('Remove this category and move its goals to Uncategorized? No goals or tasks will be deleted.'))return; for(const goal of state.goals)if(goal.area===category.key)goal.area='uncategorized'; state.categories=categories().filter(c=>c.key!==category.key); persist();renderDashboard();};
+        row.append(name,color,save,remove); list.append(row);
+      }
+      if(categories().some(c=>c.key===previous))select.value=previous;
+    }
     function renderAreas() {
-      const areas = [
-        { key: 'finance', label: '💰 Finance' },
-        { key: 'business', label: '💼 Business' },
-        { key: 'home', label: '🏠 Home' },
-        { key: 'personal', label: '🌱 Personal' },
-        { key: 'travel', label: '✈️ Travel' }
-      ];
-
+      const areas = categories();
       const grid = document.getElementById('areasGrid');
       grid.innerHTML = '';
 
@@ -1022,10 +1051,12 @@
           : 0;
 
         const card = document.createElement('div');
-        card.className = `area-card ${area.key}`;
+        card.className = "area-card";
+        card.style.backgroundColor = area.color;
+        card.style.color = "#38283f";
         card.innerHTML = `
-          <div class="area-name">${area.label}</div>
-          <div class="progress-track"><div class="progress-fill" style="width:${progress}%"></div></div>
+          <div class="area-name">${escapeHtml(area.label)}</div>
+          <div class="progress-track"><div class="progress-fill" style="width:${Math.max(0,Math.min(100,progress))}%"></div></div>
           <div class="area-meta">${matchingGoals.length} goal${matchingGoals.length === 1 ? '' : 's'} · ${progress}%</div>
         `;
         grid.appendChild(card);
@@ -1048,7 +1079,7 @@
         wrapper.innerHTML = `
           <div class="goal-top">
             <h3>${escapeHtml(goal.name)}</h3>
-            <span class="badge">${escapeHtml(goal.area)}</span>
+            <span class="badge">${escapeHtml(categories().find(c=>c.key===goal.area)?.label || goal.area)}</span>
           </div>
           <div class="goal-desc">${escapeHtml(goal.description || 'No description yet.')}</div>
           <div class="progress-bar"><span style="width:${Math.max(0, Math.min(100, goal.progress || 0))}%"></span></div>
@@ -1307,6 +1338,7 @@
       renderHabits();
       renderTop();
       renderEnergyButtons();
+      renderCategoryManager();
       renderAreas();
       renderGoals('goalsList');
       renderGoals('allGoalsList');
@@ -1484,6 +1516,7 @@
       state.habits.push({id:crypto.randomUUID(),name,days:[]});
       persist(); field.value=''; renderHabits();
     });
+    document.getElementById('addCategory').addEventListener('click',()=>{if(!state)return;categories().push({key:crypto.randomUUID(),label:'New category',color:'#D9C8EE'});persist();renderDashboard();});
     const voiceButton = document.getElementById('voiceCapture');
     const voiceStatus = document.getElementById('voiceStatus');
     const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
