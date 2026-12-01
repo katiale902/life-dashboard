@@ -947,6 +947,7 @@
         btn.textContent = i;
         btn.addEventListener('click', () => {
           state.energy = i;
+          state.energyLog = {...state.energyLog, [localDay()]: i};
           persist();
           renderDashboard();
         });
@@ -1089,6 +1090,10 @@
       });
     }
 
+    function localDay(d = new Date()) {
+      return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+    }
+
     function dailyPlan() {
       const now = new Date();
       const today = new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -1204,12 +1209,12 @@
       const days = Array.from({ length: 7 }, (_, i) => {
         const d = new Date();
         d.setDate(d.getDate() - (6 - i));
-        return d.toISOString().slice(0, 10);
+        return localDay(d);
       });
 
       days.forEach(day => {
         const cell = document.createElement('div');
-        const dayTasks = state.tasks.filter(task => task.date === day);
+        const dayTasks = state.tasks.filter(task => task.completedOn === day);
         const done = dayTasks.filter(task => task.done).length;
         cell.className = 'task-item';
         cell.style.padding = '10px';
@@ -1222,13 +1227,14 @@
         cell.style.justifyContent = 'center';
         cell.style.fontWeight = '800';
         cell.style.color = done > 0 ? 'var(--text)' : '#7d7685';
-        cell.textContent = new Date(day).toLocaleDateString(undefined, { day: 'numeric' });
+        cell.textContent = new Date(day + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric' }) + ' · ' + done;
+        cell.title = day + ': ' + done + ' completed; energy ' + (state.energyLog?.[day] ?? 'not recorded');
         historyGrid.appendChild(cell);
       });
 
       const allTasks = state.tasks.length;
       const completed = state.tasks.filter(task => task.done).length;
-      const minutes = state.tasks.reduce((sum, task) => sum + Number(task.time || 0), 0);
+      const minutes = state.tasks.filter(task => task.done).reduce((sum, task) => sum + Number(task.time || 0), 0);
 
       document.getElementById('historyTasks').textContent = allTasks;
       document.getElementById('historyCompleted').textContent = completed;
@@ -1244,9 +1250,7 @@
       document.getElementById('bestEnergy').textContent = state.energy >= 7 ? 'High focus' : state.energy >= 4 ? 'Steady' : 'Low';
       document.getElementById('completionRate').textContent = `${completionRate}%`;
       document.getElementById('averageTask').textContent = `${avgTime}m`;
-      document.getElementById('predictionText').textContent = completionRate >= 60
-        ? 'Your consistency trend is healthy. Keep stacking small wins and momentum will keep building.'
-        : 'You are still in the setup phase. A lighter plan and a few completed actions will create stronger momentum this week.';
+      document.getElementById('predictionText').textContent = 'Completion rate describes your current task list, not a forecast. Dated history begins when you record new completions.';
     }
 
     function renderAll() {
@@ -1270,7 +1274,7 @@
     }
 
     function toggleTask(taskId) {
-      state.tasks = state.tasks.map(task => task.id === taskId ? { ...task, done: !task.done } : task);
+      state.tasks = state.tasks.map(task => task.id === taskId ? { ...task, done: !task.done, completedOn: task.done ? null : localDay() } : task);
       persist();
       renderDashboard();
     }
@@ -1322,7 +1326,7 @@
         name,
         done: false,
         time,
-        date: new Date().toISOString().slice(0, 10)
+        date: localDay()
       });
       persist();
       closeModal('taskModal');
