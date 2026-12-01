@@ -561,6 +561,17 @@
       .section-head { display: block; }
       .modal-box { padding: 18px; }
     }
+   
+    :root { --bg:#faf7fb; --text:#38283f; --muted:#705d78; --purple:#73528c; --purple-strong:#65437e; --purple-soft:#e9dff5; --pink-soft:#f4e1e9; --border:#e6dce9; --shadow:0 3px 12px rgba(56,40,63,.035); }
+    h1,h2,h3,.logo { font-family:Garamond,Georgia,serif; font-weight:500; letter-spacing:-.025em; }
+    .sidebar { background:#38283f; }
+    .card,.stat,.goal-card,.project-card,.task-item,.insight-card,.hero-card { border-radius:12px; }
+    .stat:nth-child(even) { background:var(--pink-soft); }
+    #categoryList > div { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; }
+    #categoryList input[type=text] { flex:1; min-width:100px; }
+    #categoryList input[type=color] { width:44px; height:36px; padding:2px; }
+    #categoryManager { margin:16px 0; }
+    button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible { outline:2px solid #73528c; outline-offset:3px; }
   </style>
 </head>
 <body>
@@ -597,7 +608,7 @@
         <div class="topbar">
           <div>
             <div class="eyebrow">Your life, one step at a time</div>
-            <h1 id="greeting">Hello there 👋</h1>
+            <h1 id="greeting">Welcome</h1><button type="button" class="secondary" id="editProfileName">Edit name</button><form id="nameForm" hidden><label for="profileName">What should we call you?</label><input id="profileName" maxlength="60" autocomplete="given-name" required><button type="submit" class="primary">Continue</button></form>
             <p id="todayDate" class="muted" style="margin-top: 8px;"></p>
             <div id="liveClock" style="font-size: 2rem; font-weight: 900; color: var(--purple-strong); letter-spacing: -0.05em; margin-top: 10px;"></div>
           </div>
@@ -632,7 +643,7 @@
 
         <div class="recommendation">
           <strong>🧠 Today's recommendation</strong>
-          <p id="recommendationText" class="muted"></p>
+          <label for="dailyMinutes">Available focus time (minutes)</label> <input id="dailyMinutes" type="number" min="5" max="480" step="5" value="60"><p id="recommendationText" class="muted" aria-live="polite"></p>
         </div>
 
         <div class="section">
@@ -640,7 +651,7 @@
             <h2>Life areas</h2>
             <button class="primary" id="addGoalBtn">＋ Add goal</button>
           </div>
-          <div id="areasGrid" class="areas-grid"></div>
+          <div id="areasGrid" class="areas-grid"></div><details id="categoryManager"><summary>Manage categories</summary><div id="categoryList"></div><button type="button" class="secondary" id="addCategory">Add category</button></details><section class="section" aria-labelledby="inboxHeading"><h2 id="inboxHeading">Brain dump</h2><form id="inboxForm"><label for="inboxText">What's on your mind?</label><textarea id="inboxText" maxlength="500" required></textarea><button type="button" class="secondary" id="voiceCapture">🎙 Speak</button><p id="voiceStatus" role="status" aria-live="polite">Voice input may use your browser provider’s speech service. Review before saving.</p><button class="primary" type="submit">Capture</button></form><div id="inboxList"></div></section><section class="section"><h2>Daily habits</h2><form id="habitForm"><label for="habitName">Habit</label><input id="habitName" maxlength="120" required><button class="primary" type="submit">Add habit</button></form><div id="habitList"></div></section>
         </div>
 
         <div class="section">
@@ -947,6 +958,7 @@
         btn.textContent = i;
         btn.addEventListener('click', () => {
           state.energy = i;
+          state.energyLog = {...state.energyLog, [localDay()]: i};
           persist();
           renderDashboard();
         });
@@ -956,7 +968,9 @@
 
     function renderTop() {
       const today = new Date();
-      document.getElementById('greeting').textContent = `${getGreeting()} 👋`;
+      document.getElementById('greeting').textContent = state.profileName ? getGreeting() + ', ' + state.profileName + '.' : 'Welcome to your space.';
+      document.getElementById('nameForm').hidden = !!state.profileName;
+      document.getElementById('editProfileName').hidden = !state.profileName;
       document.getElementById('todayDate').textContent = today.toLocaleDateString(undefined, {
         weekday: 'long',
         month: 'long',
@@ -1002,15 +1016,33 @@
       });
     }
 
+    function categories() {
+      if (!state.categories) {
+        state.categories = [['finance','Finance','#C9DFCD'],['business','Business','#D9C8EE'],['career','Career','#CADCF0'],['personal','Personal','#F2D6E4'],['health','Health','#C8E5DF'],['home','Home','#F3D5C0'],['education','Education','#F3E8B9'],['travel','Travel','#CCD0F2'],['creativity','Creativity','#E5B9CE'],['relationships','Relationships','#F2C2BB'],['spirituality','Spirituality','#E4C9E9'],['misc','Miscellaneous','#DDDCE4'],['uncategorized','Uncategorized','#DDDCE4']].map(([key,label,color])=>({key,label,color}));
+        for(const goal of state.goals) if(!state.categories.some(c=>c.key===goal.area)) state.categories.push({key:goal.area,label:goal.area,color:'#DDDCE4'});
+      }
+      return state.categories;
+    }
+    function renderCategoryManager() {
+      const list=document.getElementById('categoryList');
+      const select=document.getElementById('goalArea');
+      const previous=select.value;
+      list.replaceChildren(); select.replaceChildren();
+      for(const category of categories()) {
+        const option=document.createElement('option'); option.value=category.key; option.textContent=category.label; select.append(option);
+        const row=document.createElement('div');
+        const name=document.createElement('input'); name.type='text'; name.value=category.label; name.maxLength=60; name.setAttribute('aria-label','Category name');
+        const color=document.createElement('input'); color.type='color'; color.value=category.color; color.setAttribute('aria-label','Category color');
+        const save=document.createElement('button'); save.type='button'; save.className='secondary'; save.textContent='Save';
+        save.onclick=()=>{if(!name.value.trim())return; category.label=name.value.trim(); category.color=color.value; persist(); renderDashboard();};
+        const remove=document.createElement('button'); remove.type='button'; remove.className='secondary'; remove.textContent='Remove'; remove.disabled=category.key==='uncategorized';
+        remove.onclick=()=>{if(!confirm('Remove this category and move its goals to Uncategorized? No goals or tasks will be deleted.'))return; for(const goal of state.goals)if(goal.area===category.key)goal.area='uncategorized'; state.categories=categories().filter(c=>c.key!==category.key); persist();renderDashboard();};
+        row.append(name,color,save,remove); list.append(row);
+      }
+      if(categories().some(c=>c.key===previous))select.value=previous;
+    }
     function renderAreas() {
-      const areas = [
-        { key: 'finance', label: '💰 Finance' },
-        { key: 'business', label: '💼 Business' },
-        { key: 'home', label: '🏠 Home' },
-        { key: 'personal', label: '🌱 Personal' },
-        { key: 'travel', label: '✈️ Travel' }
-      ];
-
+      const areas = categories();
       const grid = document.getElementById('areasGrid');
       grid.innerHTML = '';
 
@@ -1021,10 +1053,12 @@
           : 0;
 
         const card = document.createElement('div');
-        card.className = `area-card ${area.key}`;
+        card.className = "area-card";
+        card.style.backgroundColor = area.color;
+        card.style.color = "#38283f";
         card.innerHTML = `
-          <div class="area-name">${area.label}</div>
-          <div class="progress-track"><div class="progress-fill" style="width:${progress}%"></div></div>
+          <div class="area-name">${escapeHtml(area.label)}</div>
+          <div class="progress-track"><div class="progress-fill" style="width:${Math.max(0,Math.min(100,progress))}%"></div></div>
           <div class="area-meta">${matchingGoals.length} goal${matchingGoals.length === 1 ? '' : 's'} · ${progress}%</div>
         `;
         grid.appendChild(card);
@@ -1047,7 +1081,7 @@
         wrapper.innerHTML = `
           <div class="goal-top">
             <h3>${escapeHtml(goal.name)}</h3>
-            <span class="badge">${escapeHtml(goal.area)}</span>
+            <span class="badge">${escapeHtml(categories().find(c=>c.key===goal.area)?.label || goal.area)}</span>
           </div>
           <div class="goal-desc">${escapeHtml(goal.description || 'No description yet.')}</div>
           <div class="progress-bar"><span style="width:${Math.max(0, Math.min(100, goal.progress || 0))}%"></span></div>
@@ -1089,13 +1123,34 @@
       });
     }
 
+    function localDay(d = new Date()) {
+      return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+    }
+
+    function dailyPlan() {
+      const now = new Date();
+      const today = new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+      const raw = Number(document.getElementById('dailyMinutes').value);
+      const available = Math.max(5, Math.min(480, Number.isFinite(raw) ? raw : 60));
+      const energy = Math.max(1, Math.min(10, Number(state.energy) || 5));
+      const budget = Math.floor(available * (energy <= 3 ? .5 : energy <= 6 ? .8 : 1));
+      let remaining = budget;
+      const tasks = state.tasks.filter(t => !t.done && (!t.date || t.date <= today)).sort((a,b) => (a.date || today).localeCompare(b.date || today));
+      const selected = [];
+      for (const task of tasks) {
+        const minutes = Number(task.time) > 0 ? Math.ceil(Number(task.time)) : 25;
+        if (minutes <= remaining && selected.length < 3) { selected.push(task); remaining -= minutes; }
+      }
+      return {selected,budget,remaining,eligible:tasks.length};
+    }
+
     function renderTasks() {
       const container = document.getElementById('taskList');
       if (!container) return;
 
-      const visibleTasks = state.tasks.filter(task => !task.done).slice(0, 6);
+      const visibleTasks = dailyPlan().selected;
       if (!visibleTasks.length) {
-        container.innerHTML = '<div class="empty">No open tasks. You’re clear for now.</div>';
+        container.innerHTML = '<div class="empty">No eligible tasks fit this focus plan. Adjust your time or add a smaller action.</div>';
         return;
       }
 
@@ -1137,10 +1192,11 @@
     }
 
     function renderRecommendation() {
-      const nextTask = state.tasks.find(task => !task.done);
-      document.getElementById('recommendationText').textContent = nextTask
-        ? `Focus on “${nextTask.name}” first. Small wins compound fastest when you protect your attention.`
-        : 'Everything is accounted for. Take a breath and enjoy the momentum you’ve built.';
+      const plan = dailyPlan();
+      const next = plan.selected[0];
+      document.getElementById('recommendationText').textContent = next
+        ? 'Start with “' + next.name + '”. Planned: ' + (plan.budget-plan.remaining) + ' of ' + plan.budget + ' focus minutes. Other tasks remain available in your records.'
+        : 'No task fits the current focus budget of ' + plan.budget + ' minutes. Consider a smaller action or adjust available time.';
     }
 
     function renderPlanner() {
@@ -1186,12 +1242,12 @@
       const days = Array.from({ length: 7 }, (_, i) => {
         const d = new Date();
         d.setDate(d.getDate() - (6 - i));
-        return d.toISOString().slice(0, 10);
+        return localDay(d);
       });
 
       days.forEach(day => {
         const cell = document.createElement('div');
-        const dayTasks = state.tasks.filter(task => task.date === day);
+        const dayTasks = state.tasks.filter(task => task.completedOn === day);
         const done = dayTasks.filter(task => task.done).length;
         cell.className = 'task-item';
         cell.style.padding = '10px';
@@ -1204,13 +1260,14 @@
         cell.style.justifyContent = 'center';
         cell.style.fontWeight = '800';
         cell.style.color = done > 0 ? 'var(--text)' : '#7d7685';
-        cell.textContent = new Date(day).toLocaleDateString(undefined, { day: 'numeric' });
+        cell.textContent = new Date(day + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric' }) + ' · ' + done;
+        cell.title = day + ': ' + done + ' completed; energy ' + (state.energyLog?.[day] ?? 'not recorded');
         historyGrid.appendChild(cell);
       });
 
       const allTasks = state.tasks.length;
       const completed = state.tasks.filter(task => task.done).length;
-      const minutes = state.tasks.reduce((sum, task) => sum + Number(task.time || 0), 0);
+      const minutes = state.tasks.filter(task => task.done).reduce((sum, task) => sum + Number(task.time || 0), 0);
 
       document.getElementById('historyTasks').textContent = allTasks;
       document.getElementById('historyCompleted').textContent = completed;
@@ -1226,14 +1283,64 @@
       document.getElementById('bestEnergy').textContent = state.energy >= 7 ? 'High focus' : state.energy >= 4 ? 'Steady' : 'Low';
       document.getElementById('completionRate').textContent = `${completionRate}%`;
       document.getElementById('averageTask').textContent = `${avgTime}m`;
-      document.getElementById('predictionText').textContent = completionRate >= 60
-        ? 'Your consistency trend is healthy. Keep stacking small wins and momentum will keep building.'
-        : 'You are still in the setup phase. A lighter plan and a few completed actions will create stronger momentum this week.';
+      document.getElementById('predictionText').textContent = 'Completion rate describes your current task list, not a forecast. Dated history begins when you record new completions.';
+    }
+
+    function renderInbox() {
+      const list = document.getElementById('inboxList');
+      list.replaceChildren();
+      for (const item of (Array.isArray(state.inbox) ? state.inbox : [])) {
+        const row = document.createElement('div');
+        row.className = 'task-item';
+        const label = document.createElement('span');
+        label.textContent = item.text;
+        const action = document.createElement('button');
+        action.textContent = 'Make task';
+        action.className = 'secondary';
+        action.addEventListener('click', () => {
+          state.tasks.push({id:crypto.randomUUID(),name:item.text,goalId:null,done:false,time:25,date:localDay()});
+          state.inbox = state.inbox.filter(x => x.id !== item.id);
+          persist(); renderDashboard();
+        });
+        const remove = document.createElement('button');
+        remove.textContent = 'Remove';
+        remove.className = 'secondary';
+        remove.addEventListener('click', () => {
+          if (!confirm('Remove this captured idea?')) return;
+          state.inbox = state.inbox.filter(x => x.id !== item.id);
+          persist(); renderDashboard();
+        });
+        row.append(label,action,remove); list.append(row);
+      }
+    }
+
+    function renderHabits() {
+      const list = document.getElementById('habitList');
+      list.replaceChildren();
+      const today = localDay();
+      for (const habit of (state.habits || [])) {
+        const row = document.createElement('div');
+        row.className = 'task-item';
+        const check = document.createElement('input');
+        check.type = 'checkbox';
+        check.checked = habit.days.includes(today);
+        check.setAttribute('aria-label', 'Complete ' + habit.name + ' today');
+        check.addEventListener('change', () => {
+          habit.days = check.checked ? [...new Set([...habit.days,today])] : habit.days.filter(day => day !== today);
+          persist(); renderHabits();
+        });
+        const label = document.createElement('span');
+        label.textContent = habit.name + ' · ' + habit.days.length + ' days recorded';
+        row.append(check,label); list.append(row);
+      }
     }
 
     function renderAll() {
+      renderInbox();
+      renderHabits();
       renderTop();
       renderEnergyButtons();
+      renderCategoryManager();
       renderAreas();
       renderGoals('goalsList');
       renderGoals('allGoalsList');
@@ -1252,7 +1359,7 @@
     }
 
     function toggleTask(taskId) {
-      state.tasks = state.tasks.map(task => task.id === taskId ? { ...task, done: !task.done } : task);
+      state.tasks = state.tasks.map(task => task.id === taskId ? { ...task, done: !task.done, completedOn: task.done ? null : localDay() } : task);
       persist();
       renderDashboard();
     }
@@ -1304,7 +1411,7 @@
         name,
         done: false,
         time,
-        date: new Date().toISOString().slice(0, 10)
+        date: localDay()
       });
       persist();
       closeModal('taskModal');
@@ -1401,6 +1508,75 @@
       button.addEventListener('click', () => closeModal(button.dataset.close));
     });
 
+    document.getElementById('habitForm').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!state) return;
+      const field = document.getElementById('habitName');
+      const name = field.value.trim();
+      if (!name || name.length > 120) return;
+      if (!state.habits) state.habits = [];
+      state.habits.push({id:crypto.randomUUID(),name,days:[]});
+      persist(); field.value=''; renderHabits();
+    });
+    document.getElementById('addCategory').addEventListener('click',()=>{if(!state)return;categories().push({key:crypto.randomUUID(),label:'New category',color:'#D9C8EE'});persist();renderDashboard();});
+    document.getElementById('editProfileName').addEventListener('click',()=>{
+      if(!state)return;
+      document.getElementById('nameForm').hidden=false;
+      const field=document.getElementById('profileName');field.value=state.profileName||'';field.focus();
+    });
+    document.getElementById('nameForm').addEventListener('submit',event=>{
+      event.preventDefault();if(!state)return;
+      const name=document.getElementById('profileName').value.trim();
+      if(!name||name.length>60)return;
+      state.profileName=name;persist();renderTop();
+    });
+    const voiceButton = document.getElementById('voiceCapture');
+    const voiceStatus = document.getElementById('voiceStatus');
+    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Speech) {
+      voiceButton.disabled = true;
+      voiceStatus.textContent = 'Browser voice recognition is unavailable. You can type or use your device’s keyboard dictation.';
+    } else {
+      let active = null;
+      voiceButton.addEventListener('click', () => {
+        if (active) { active.stop(); return; }
+        if (!state) return;
+        if (!confirm('Start microphone dictation? Your browser may send audio to its speech recognition provider. Life Dashboard does not store audio.')) return;
+        const recognition = new Speech();
+        recognition.lang = navigator.language || 'en-US';
+        recognition.interimResults = false;
+        recognition.continuous = false;
+        recognition.onresult = event => {
+          const field = document.getElementById('inboxText');
+          const transcript = Array.from(event.results).filter(result => result.isFinal).map(result => result[0].transcript).join(' ');
+          const combined = [field.value.trim(), transcript.trim()].filter(Boolean).join(' ');
+          field.value = combined.slice(0,500);
+          voiceStatus.textContent = combined.length > 500 ? 'Text limit reached. Review the captured portion before saving.' : 'Review your transcription, then select Capture.';
+        };
+        recognition.onerror = () => { voiceStatus.textContent = 'Dictation failed or was denied. Try again or use keyboard dictation.'; };
+        recognition.onend = () => { active = null; voiceButton.textContent = '🎙 Speak'; };
+        try {
+          recognition.start(); active = recognition;
+          voiceButton.textContent = 'Stop listening';
+          voiceStatus.textContent = 'Listening…';
+        } catch {
+          active = null;
+          voiceStatus.textContent = 'Could not start microphone. Try keyboard dictation.';
+        }
+      });
+      window.addEventListener('pagehide', () => { if (active) active.abort(); });
+    }
+    document.getElementById('inboxForm').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!state) return;
+      const field = document.getElementById('inboxText');
+      const text = field.value.trim();
+      if (!text || text.length > 500) return;
+      if (!Array.isArray(state.inbox)) state.inbox = [];
+      state.inbox.push({id:crypto.randomUUID(),text,createdOn:localDay()});
+      persist(); field.value=''; renderInbox();
+    });
+    document.getElementById('dailyMinutes').addEventListener('input', () => { if(state) { renderTasks(); renderRecommendation(); } });
     document.getElementById('plannerDate').addEventListener('change', renderPlanner);
     document.getElementById('plannerDate').value = new Date().toISOString().slice(0, 10);
 
