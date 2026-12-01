@@ -632,7 +632,7 @@
 
         <div class="recommendation">
           <strong>🧠 Today's recommendation</strong>
-          <p id="recommendationText" class="muted"></p>
+          <label for="dailyMinutes">Available focus time (minutes)</label> <input id="dailyMinutes" type="number" min="5" max="480" step="5" value="60"><p id="recommendationText" class="muted" aria-live="polite"></p>
         </div>
 
         <div class="section">
@@ -1089,13 +1089,30 @@
       });
     }
 
+    function dailyPlan() {
+      const now = new Date();
+      const today = new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+      const raw = Number(document.getElementById('dailyMinutes').value);
+      const available = Math.max(5, Math.min(480, Number.isFinite(raw) ? raw : 60));
+      const energy = Math.max(1, Math.min(10, Number(state.energy) || 5));
+      const budget = Math.floor(available * (energy <= 3 ? .5 : energy <= 6 ? .8 : 1));
+      let remaining = budget;
+      const tasks = state.tasks.filter(t => !t.done && (!t.date || t.date <= today)).sort((a,b) => (a.date || today).localeCompare(b.date || today));
+      const selected = [];
+      for (const task of tasks) {
+        const minutes = Number(task.time) > 0 ? Math.ceil(Number(task.time)) : 25;
+        if (minutes <= remaining && selected.length < 3) { selected.push(task); remaining -= minutes; }
+      }
+      return {selected,budget,remaining,eligible:tasks.length};
+    }
+
     function renderTasks() {
       const container = document.getElementById('taskList');
       if (!container) return;
 
-      const visibleTasks = state.tasks.filter(task => !task.done).slice(0, 6);
+      const visibleTasks = dailyPlan().selected;
       if (!visibleTasks.length) {
-        container.innerHTML = '<div class="empty">No open tasks. You’re clear for now.</div>';
+        container.innerHTML = '<div class="empty">No eligible tasks fit this focus plan. Adjust your time or add a smaller action.</div>';
         return;
       }
 
@@ -1137,10 +1154,11 @@
     }
 
     function renderRecommendation() {
-      const nextTask = state.tasks.find(task => !task.done);
-      document.getElementById('recommendationText').textContent = nextTask
-        ? `Focus on “${nextTask.name}” first. Small wins compound fastest when you protect your attention.`
-        : 'Everything is accounted for. Take a breath and enjoy the momentum you’ve built.';
+      const plan = dailyPlan();
+      const next = plan.selected[0];
+      document.getElementById('recommendationText').textContent = next
+        ? 'Start with “' + next.name + '”. Planned: ' + (plan.budget-plan.remaining) + ' of ' + plan.budget + ' focus minutes. Other tasks remain available in your records.'
+        : 'No task fits the current focus budget of ' + plan.budget + ' minutes. Consider a smaller action or adjust available time.';
     }
 
     function renderPlanner() {
@@ -1401,6 +1419,7 @@
       button.addEventListener('click', () => closeModal(button.dataset.close));
     });
 
+    document.getElementById('dailyMinutes').addEventListener('input', () => { if(state) { renderTasks(); renderRecommendation(); } });
     document.getElementById('plannerDate').addEventListener('change', renderPlanner);
     document.getElementById('plannerDate').value = new Date().toISOString().slice(0, 10);
 
