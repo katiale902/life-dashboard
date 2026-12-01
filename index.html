@@ -640,7 +640,7 @@
             <h2>Life areas</h2>
             <button class="primary" id="addGoalBtn">＋ Add goal</button>
           </div>
-          <div id="areasGrid" class="areas-grid"></div><section class="section" aria-labelledby="inboxHeading"><h2 id="inboxHeading">Brain dump</h2><form id="inboxForm"><label for="inboxText">What's on your mind?</label><textarea id="inboxText" maxlength="500" required></textarea><button class="primary" type="submit">Capture</button></form><div id="inboxList"></div></section><section class="section"><h2>Daily habits</h2><form id="habitForm"><label for="habitName">Habit</label><input id="habitName" maxlength="120" required><button class="primary" type="submit">Add habit</button></form><div id="habitList"></div></section>
+          <div id="areasGrid" class="areas-grid"></div><section class="section" aria-labelledby="inboxHeading"><h2 id="inboxHeading">Brain dump</h2><form id="inboxForm"><label for="inboxText">What's on your mind?</label><textarea id="inboxText" maxlength="500" required></textarea><button type="button" class="secondary" id="voiceCapture">🎙 Speak</button><p id="voiceStatus" role="status" aria-live="polite">Voice input may use your browser provider’s speech service. Review before saving.</p><button class="primary" type="submit">Capture</button></form><div id="inboxList"></div></section><section class="section"><h2>Daily habits</h2><form id="habitForm"><label for="habitName">Habit</label><input id="habitName" maxlength="120" required><button class="primary" type="submit">Add habit</button></form><div id="habitList"></div></section>
         </div>
 
         <div class="section">
@@ -1484,6 +1484,42 @@
       state.habits.push({id:crypto.randomUUID(),name,days:[]});
       persist(); field.value=''; renderHabits();
     });
+    const voiceButton = document.getElementById('voiceCapture');
+    const voiceStatus = document.getElementById('voiceStatus');
+    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Speech) {
+      voiceButton.disabled = true;
+      voiceStatus.textContent = 'Browser voice recognition is unavailable. You can type or use your device’s keyboard dictation.';
+    } else {
+      let active = null;
+      voiceButton.addEventListener('click', () => {
+        if (active) { active.stop(); return; }
+        if (!state) return;
+        if (!confirm('Start microphone dictation? Your browser may send audio to its speech recognition provider. Life Dashboard does not store audio.')) return;
+        const recognition = new Speech();
+        recognition.lang = navigator.language || 'en-US';
+        recognition.interimResults = false;
+        recognition.continuous = false;
+        recognition.onresult = event => {
+          const field = document.getElementById('inboxText');
+          const transcript = Array.from(event.results).filter(result => result.isFinal).map(result => result[0].transcript).join(' ');
+          const combined = [field.value.trim(), transcript.trim()].filter(Boolean).join(' ');
+          field.value = combined.slice(0,500);
+          voiceStatus.textContent = combined.length > 500 ? 'Text limit reached. Review the captured portion before saving.' : 'Review your transcription, then select Capture.';
+        };
+        recognition.onerror = () => { voiceStatus.textContent = 'Dictation failed or was denied. Try again or use keyboard dictation.'; };
+        recognition.onend = () => { active = null; voiceButton.textContent = '🎙 Speak'; };
+        try {
+          recognition.start(); active = recognition;
+          voiceButton.textContent = 'Stop listening';
+          voiceStatus.textContent = 'Listening…';
+        } catch {
+          active = null;
+          voiceStatus.textContent = 'Could not start microphone. Try keyboard dictation.';
+        }
+      });
+      window.addEventListener('pagehide', () => { if (active) active.abort(); });
+    }
     document.getElementById('inboxForm').addEventListener('submit', event => {
       event.preventDefault();
       if (!state) return;
