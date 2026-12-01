@@ -29,6 +29,7 @@ function isDashboardState(value) {
     && Array.isArray(value.events) && value.events.every(event =>
       record(event) && text(event.id) && text(event.title) && text(event.date) && optionalText(event.time))
     && Array.isArray(value.history)
+    && (value.categories === undefined || (Array.isArray(value.categories) && value.categories.every(c => record(c) && text(c.key) && text(c.label) && text(c.color) && /^#[0-9a-fA-F]{6}$/.test(c.color)) && new Set(value.categories.map(c=>c.key)).size === value.categories.length && value.categories.some(c=>c.key==='uncategorized')))
     && (value.inbox === undefined || (Array.isArray(value.inbox) && value.inbox.every(item =>
       record(item) && text(item.id) && text(item.text) && item.text.length <= 500 && text(item.createdOn))))
     && (value.energyLog === undefined || (record(value.energyLog) && Object.entries(value.energyLog).every(([day,energy]) =>
