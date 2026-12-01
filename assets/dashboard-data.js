@@ -33,5 +33,8 @@ function isDashboardState(value) {
       record(item) && text(item.id) && text(item.text) && item.text.length <= 500 && text(item.createdOn))))
     && (value.energyLog === undefined || (record(value.energyLog) && Object.entries(value.energyLog).every(([day,energy]) =>
       /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isInteger(energy) && energy >= 1 && energy <= 10)))
-    && value.tasks.every(task => optionalText(task.completedOn));
+    && value.tasks.every(task => optionalText(task.completedOn))
+    && (value.habits === undefined || (Array.isArray(value.habits) && value.habits.every(h =>
+      record(h) && text(h.id) && text(h.name) && h.name.length <= 120 && Array.isArray(h.days)
+      && h.days.every(day => text(day) && /^\d{4}-\d{2}-\d{2}$/.test(day)) && new Set(h.days).size === h.days.length)));
 }
