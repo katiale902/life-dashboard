@@ -1,0 +1,5 @@
+# Astrology and self-discovery
+
+Status: proposed, not implemented.
+
+Offer an optional per-account astrology preference with independently selectable Sun, Moon and Rising signs (all twelve signs, unknown/unset supported). Do not require birth date, time or birthplace. Never hardcode the owner's personal placements into the public repository or default other users to them. Provide editable preferences, an off switch, and deletion. Generate deterministic, varied reflective prompts using traditional astrological themes, explicitly labeled as symbolic rather than scientific or predictive. Keep practical planning based on user-selected goals, energy, commitments, time and weather; astrology must not override deadlines, safety, financial or medical decisions. Offer daily reflection, journaling prompts, creative inspiration and weekly review. Avoid deterministic personality claims and predictions of outcomes. No paid astrology API required for static sign-based prompts; actual planetary transits would require separately verified ephemeris data and calculation methods. Validate preferences in backups, test opt-out, account isolation and prompt variation.
