@@ -640,7 +640,7 @@
             <h2>Life areas</h2>
             <button class="primary" id="addGoalBtn">＋ Add goal</button>
           </div>
-          <div id="areasGrid" class="areas-grid"></div><section class="section" aria-labelledby="inboxHeading"><h2 id="inboxHeading">Brain dump</h2><form id="inboxForm"><label for="inboxText">What's on your mind?</label><textarea id="inboxText" maxlength="500" required></textarea><button class="primary" type="submit">Capture</button></form><div id="inboxList"></div></section>
+          <div id="areasGrid" class="areas-grid"></div><section class="section" aria-labelledby="inboxHeading"><h2 id="inboxHeading">Brain dump</h2><form id="inboxForm"><label for="inboxText">What's on your mind?</label><textarea id="inboxText" maxlength="500" required></textarea><button class="primary" type="submit">Capture</button></form><div id="inboxList"></div></section><section class="section"><h2>Daily habits</h2><form id="habitForm"><label for="habitName">Habit</label><input id="habitName" maxlength="120" required><button class="primary" type="submit">Add habit</button></form><div id="habitList"></div></section>
         </div>
 
         <div class="section">
@@ -1281,8 +1281,30 @@
       }
     }
 
+    function renderHabits() {
+      const list = document.getElementById('habitList');
+      list.replaceChildren();
+      const today = localDay();
+      for (const habit of (state.habits || [])) {
+        const row = document.createElement('div');
+        row.className = 'task-item';
+        const check = document.createElement('input');
+        check.type = 'checkbox';
+        check.checked = habit.days.includes(today);
+        check.setAttribute('aria-label', 'Complete ' + habit.name + ' today');
+        check.addEventListener('change', () => {
+          habit.days = check.checked ? [...new Set([...habit.days,today])] : habit.days.filter(day => day !== today);
+          persist(); renderHabits();
+        });
+        const label = document.createElement('span');
+        label.textContent = habit.name + ' · ' + habit.days.length + ' days recorded';
+        row.append(check,label); list.append(row);
+      }
+    }
+
     function renderAll() {
       renderInbox();
+      renderHabits();
       renderTop();
       renderEnergyButtons();
       renderAreas();
@@ -1452,6 +1474,16 @@
       button.addEventListener('click', () => closeModal(button.dataset.close));
     });
 
+    document.getElementById('habitForm').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!state) return;
+      const field = document.getElementById('habitName');
+      const name = field.value.trim();
+      if (!name || name.length > 120) return;
+      if (!state.habits) state.habits = [];
+      state.habits.push({id:crypto.randomUUID(),name,days:[]});
+      persist(); field.value=''; renderHabits();
+    });
     document.getElementById('inboxForm').addEventListener('submit', event => {
       event.preventDefault();
       if (!state) return;
