@@ -640,7 +640,7 @@
             <h2>Life areas</h2>
             <button class="primary" id="addGoalBtn">＋ Add goal</button>
           </div>
-          <div id="areasGrid" class="areas-grid"></div>
+          <div id="areasGrid" class="areas-grid"></div><section class="section" aria-labelledby="inboxHeading"><h2 id="inboxHeading">Brain dump</h2><form id="inboxForm"><label for="inboxText">What's on your mind?</label><textarea id="inboxText" maxlength="500" required></textarea><button class="primary" type="submit">Capture</button></form><div id="inboxList"></div></section>
         </div>
 
         <div class="section">
@@ -1253,7 +1253,36 @@
       document.getElementById('predictionText').textContent = 'Completion rate describes your current task list, not a forecast. Dated history begins when you record new completions.';
     }
 
+    function renderInbox() {
+      const list = document.getElementById('inboxList');
+      list.replaceChildren();
+      for (const item of (Array.isArray(state.inbox) ? state.inbox : [])) {
+        const row = document.createElement('div');
+        row.className = 'task-item';
+        const label = document.createElement('span');
+        label.textContent = item.text;
+        const action = document.createElement('button');
+        action.textContent = 'Make task';
+        action.className = 'secondary';
+        action.addEventListener('click', () => {
+          state.tasks.push({id:crypto.randomUUID(),name:item.text,goalId:null,done:false,time:25,date:localDay()});
+          state.inbox = state.inbox.filter(x => x.id !== item.id);
+          persist(); renderDashboard();
+        });
+        const remove = document.createElement('button');
+        remove.textContent = 'Remove';
+        remove.className = 'secondary';
+        remove.addEventListener('click', () => {
+          if (!confirm('Remove this captured idea?')) return;
+          state.inbox = state.inbox.filter(x => x.id !== item.id);
+          persist(); renderDashboard();
+        });
+        row.append(label,action,remove); list.append(row);
+      }
+    }
+
     function renderAll() {
+      renderInbox();
       renderTop();
       renderEnergyButtons();
       renderAreas();
@@ -1423,6 +1452,16 @@
       button.addEventListener('click', () => closeModal(button.dataset.close));
     });
 
+    document.getElementById('inboxForm').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!state) return;
+      const field = document.getElementById('inboxText');
+      const text = field.value.trim();
+      if (!text || text.length > 500) return;
+      if (!Array.isArray(state.inbox)) state.inbox = [];
+      state.inbox.push({id:crypto.randomUUID(),text,createdOn:localDay()});
+      persist(); field.value=''; renderInbox();
+    });
     document.getElementById('dailyMinutes').addEventListener('input', () => { if(state) { renderTasks(); renderRecommendation(); } });
     document.getElementById('plannerDate').addEventListener('change', renderPlanner);
     document.getElementById('plannerDate').value = new Date().toISOString().slice(0, 10);
