@@ -1,0 +1,5 @@
+# Personal calendar and relationships
+
+Status: proposed; not implemented.
+
+Support daily and weekly recurring schedules, exceptions, all-day events, time zones, birthdays and anniversaries with optional birth year, and editable reminder offsets. Keep people records private to each account; collect only preferred name, occasion dates and optional notes. Never require contact-book access. Offer country/region-specific holiday calendars with source and refresh status; allow opt-out and custom holidays. Start with in-app reminders and optional calendar export; background push requires permission, service worker and reliable scheduler, and must not be represented as guaranteed. Suggest call, gift planning, reservation or date scheduling tasks at configurable offsets; require confirmation before creating tasks or external actions. No automatic purchases, calls, messages or bookings. Deduplicate reminders by occurrence and offset; handle leap-day birthdays, daylight saving, local dates, missed reminders, snooze and dismiss. Preserve recurring events in backups and test account isolation, migration and notification delivery. No paid integration by default.
