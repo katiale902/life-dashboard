@@ -610,7 +610,7 @@
             <div class="eyebrow">Your life, one step at a time</div>
             <h1 id="greeting">Welcome</h1><button type="button" class="secondary" id="editProfileName">Edit name</button><form id="nameForm" hidden><label for="profileName">What should we call you?</label><input id="profileName" maxlength="60" autocomplete="given-name" required><button type="submit" class="primary">Continue</button></form>
             <p id="todayDate" class="muted" style="margin-top: 8px;"></p>
-            <div id="liveClock" style="font-size: 2rem; font-weight: 900; color: var(--purple-strong); letter-spacing: -0.05em; margin-top: 10px;"></div>
+            <details id="locationSettings"><summary>Location preferences</summary><form id="locationForm"><label for="homeCity">City (optional)</label><input id="homeCity" maxlength="100" autocomplete="address-level2"><label for="temperatureUnit">Temperature</label><select id="temperatureUnit"><option value="F">Fahrenheit</option><option value="C">Celsius</option></select><button class="secondary" type="submit">Save preferences</button><button class="secondary" type="button" id="skipLocation">Skip / clear location</button></form><p class="muted">Time follows your device. Weather is not connected yet.</p></details><div id="liveClock" style="font-size: 2rem; font-weight: 900; color: var(--purple-strong); letter-spacing: -0.05em; margin-top: 10px;"></div>
           </div>
 
           <div class="hero-card">
@@ -1131,7 +1131,7 @@
       const now = new Date();
       const today = new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,10);
       const raw = Number(document.getElementById('dailyMinutes').value);
-      const available = Math.max(5, Math.min(480, Number.isFinite(raw) ? raw : 60));
+      const available = Math.max(0, Math.min(480, Number.isFinite(raw) ? raw : 60));
       const energy = Math.max(1, Math.min(10, Number(state.energy) || 5));
       const budget = Math.floor(available * (energy <= 3 ? .5 : energy <= 6 ? .8 : 1));
       let remaining = budget;
@@ -1528,8 +1528,11 @@
       event.preventDefault();if(!state)return;
       const name=document.getElementById('profileName').value.trim();
       if(!name||name.length>60)return;
-      state.profileName=name;persist();renderTop();
+      state.profileName=name;persist();renderTop();if(!state.locationPreference)document.getElementById('locationSettings').open=true;
     });
+    document.getElementById('locationSettings').addEventListener('toggle',()=>{if(!state)return;document.getElementById('homeCity').value=state.locationPreference?.city||'';document.getElementById('temperatureUnit').value=state.locationPreference?.unit==='C'?'C':'F';});
+    document.getElementById('locationForm').addEventListener('submit',event=>{event.preventDefault();if(!state)return;state.locationPreference={city:document.getElementById('homeCity').value.trim().slice(0,100),unit:document.getElementById('temperatureUnit').value};persist();document.getElementById('locationSettings').open=false;});
+    document.getElementById('skipLocation').addEventListener('click',()=>{if(!state)return;state.locationPreference={city:'',unit:'F'};persist();document.getElementById('locationSettings').open=false;});
     const voiceButton = document.getElementById('voiceCapture');
     const voiceStatus = document.getElementById('voiceStatus');
     const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
