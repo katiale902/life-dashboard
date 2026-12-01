@@ -608,7 +608,7 @@
         <div class="topbar">
           <div>
             <div class="eyebrow">Your life, one step at a time</div>
-            <h1 id="greeting">Hello there 👋</h1>
+            <h1 id="greeting">Welcome</h1><button type="button" class="secondary" id="editProfileName">Edit name</button><form id="nameForm" hidden><label for="profileName">What should we call you?</label><input id="profileName" maxlength="60" autocomplete="given-name" required><button type="submit" class="primary">Continue</button></form>
             <p id="todayDate" class="muted" style="margin-top: 8px;"></p>
             <div id="liveClock" style="font-size: 2rem; font-weight: 900; color: var(--purple-strong); letter-spacing: -0.05em; margin-top: 10px;"></div>
           </div>
@@ -968,7 +968,9 @@
 
     function renderTop() {
       const today = new Date();
-      document.getElementById('greeting').textContent = `${getGreeting()} 👋`;
+      document.getElementById('greeting').textContent = state.profileName ? getGreeting() + ', ' + state.profileName + '.' : 'Welcome to your space.';
+      document.getElementById('nameForm').hidden = !!state.profileName;
+      document.getElementById('editProfileName').hidden = !state.profileName;
       document.getElementById('todayDate').textContent = today.toLocaleDateString(undefined, {
         weekday: 'long',
         month: 'long',
@@ -1517,6 +1519,17 @@
       persist(); field.value=''; renderHabits();
     });
     document.getElementById('addCategory').addEventListener('click',()=>{if(!state)return;categories().push({key:crypto.randomUUID(),label:'New category',color:'#D9C8EE'});persist();renderDashboard();});
+    document.getElementById('editProfileName').addEventListener('click',()=>{
+      if(!state)return;
+      document.getElementById('nameForm').hidden=false;
+      const field=document.getElementById('profileName');field.value=state.profileName||'';field.focus();
+    });
+    document.getElementById('nameForm').addEventListener('submit',event=>{
+      event.preventDefault();if(!state)return;
+      const name=document.getElementById('profileName').value.trim();
+      if(!name||name.length>60)return;
+      state.profileName=name;persist();renderTop();
+    });
     const voiceButton = document.getElementById('voiceCapture');
     const voiceStatus = document.getElementById('voiceStatus');
     const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
