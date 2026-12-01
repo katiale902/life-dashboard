@@ -28,5 +28,10 @@ function isDashboardState(value) {
       && typeof task.done === 'boolean' && optionalNumber(task.time) && optionalText(task.date))
     && Array.isArray(value.events) && value.events.every(event =>
       record(event) && text(event.id) && text(event.title) && text(event.date) && optionalText(event.time))
-    && Array.isArray(value.history);
+    && Array.isArray(value.history)
+    && (value.inbox === undefined || (Array.isArray(value.inbox) && value.inbox.every(item =>
+      record(item) && text(item.id) && text(item.text) && item.text.length <= 500 && text(item.createdOn))))
+    && (value.energyLog === undefined || (record(value.energyLog) && Object.entries(value.energyLog).every(([day,energy]) =>
+      /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isInteger(energy) && energy >= 1 && energy <= 10)))
+    && value.tasks.every(task => optionalText(task.completedOn));
 }
