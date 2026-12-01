@@ -1,0 +1,5 @@
+# Goal periods and reviews
+
+Status: proposed, not implemented.
+
+Support daily, weekly, monthly and optional annual goals with explicit local-date period boundaries, configurable week start, stable IDs, category, target, unit, baseline and optional parent goal. Allow standalone goals. Support count, duration, currency in integer minor units, milestones and manual measurements. Record dated progress events with unique IDs; aggregate only compatible units and avoid double counting linked actions. Task completion alone must not imply financial or other measured progress. Prevent cyclic parent links. Show period-specific progress, history and remaining target. At period end offer review, carry forward, revise or archive; never silently reset or duplicate unfinished goals. Recurring goals create separate period instances. Preserve history, existing goal records and backup compatibility. Test period boundaries, time zones, leap years, edits, deletion, aggregation and account isolation. Astrology-inspired reflection is optional and separate from factual progress measurements.

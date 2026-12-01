@@ -1,60 +1,55 @@
 <div align="center">
-  <img src="assets/favicon.svg" alt="Life Dashboard mark" width="68" height="68" />
+  <img src="assets/life-logo.svg" alt="Life" width="160" />
   <h1>Life Dashboard</h1>
-  <p><strong>A private personal dashboard for goals, tasks, and everyday progress.</strong></p>
-  <p>Local-first · Private by default · No backend required</p>
+  <p><strong>Less deciding. More living.</strong></p>
+  <p>Personal planning · Pastel color coding · Local-first</p>
 </div>
 
-<p align="center">
-  <img src="assets/dashboard-preview.svg" alt="Illustrated preview of the Life Dashboard interface" width="100%" />
-</p>
+![Illustrative future dashboard concept](assets/dashboard-preview.svg)
 
-Life Dashboard is a private, browser-based personal dashboard for tracking goals, projects, tasks, energy, and progress in one place. It is designed to stay simple, local-first, and useful without a backend or account.
+*Visual MVP concept with sample data, not a verified screenshot. The automatic timeline, connected goal periods and astrology reflections are planned.*
 
-## What it does
+## Product direction
 
-- Track goals by life area
-- Manage projects and tasks
-- Review daily actions and priorities
-- Monitor energy and focus
-- Keep a simple activity history
-- Export and restore a local backup
+Open Life each morning to a proposed schedule that connects your commitments, daily actions and long-term goals. Designed for personal use and a small circle of invited friends.
+
+## Development status
+
+| Feature | Status on this branch |
+| --- | --- |
+| Goals, projects, tasks, energy, backups | Existing functionality |
+| Lilac and pink design, retro logo, name greeting | Code added |
+| Editable category names and colors | Code added |
+| Brain dump, browser voice capture, daily habits | Code added |
+| Dated energy and completion history | Code added |
+| Appointment durations and energy-aware focus selection | Code added |
+| Automatic daily scheduling | Standalone engine and regression tests written; timeline integration pending |
+| Daily, weekly, monthly and annual goals | Specified |
+| Birthdays, recurring schedules and holidays | Specified |
+| Location and temperature preferences | Code added; live weather pending |
+| Astrology-inspired advice | Specified; optional and non-predictive |
+| Financial tracking | Planned; manual entry first |
+| Private accounts and synchronization | Database and client module prepared; authentication, integration and isolation tests pending |
+| Installable PWA | Planned |
+
+New code is not yet browser-verified. No release or deployment is claimed.
 
 ## Run locally
 
-1. Clone this repository.
-2. Open `index.html` in a modern browser.
-3. Start using it immediately.
+Clone the repository, switch to `feat/life-dashboard-v2`, then serve the folder with `python3 -m http.server 8000` and open http://localhost:8000. No build step is required. Voice recognition depends on browser support and may use the browser provider's service.
 
-No build step or dependencies are required.
+## Privacy
 
-## Privacy and data
-
-This project is meant to be a simple local-first tool for personal use.
-
-- Data is stored in the browser's local storage
-- There is no account system
-- There is no backend or cloud sync
-- Backups can be exported manually as JSON
-
-Data and exported backups are not encrypted. Anyone with access to the browser profile or a backup file can read them. Clearing browser data or changing browsers or devices can remove access to the dashboard, so export backups regularly and store them securely.
-
-Restore accepts JSON backups exported by this version of Life Dashboard and replaces the current dashboard only after validating the backup and saving it successfully. If saved data cannot be read, the dashboard enters recovery mode without overwriting it; export the existing data or restore a valid backup.
-
-The app does not have accounts or access controls. Publishing the site makes the app itself available to visitors, though each visitor's dashboard data stays in their own browser.
+The running dashboard currently stores data in browser localStorage. Data and JSON backups are not encrypted. Clearing browser data can remove access; keep secure backups. Restore validates and saves before replacing existing state; corrupt data enters recovery mode. The website itself is not access-controlled. Private cloud accounts are not operational yet. Do not enter sensitive financial or personal information into an unverified deployment.
 
 ## Checks
 
-With Node.js installed, run `node --test tests/*.test.js` to check backup validation and text escaping. No dependencies or build step are needed to use the app.
+Run `node --test tests/*.test.js` with Node.js 22. Tests cover backup validation, escaping, cloud-sync mocks and scheduling. Test execution and browser verification remain pending for this branch.
 
-## Screenshots and assets
+## Roadmap
 
-The preview image is an illustrative SVG mockup rather than a captured screenshot of a running browser. Branding and supporting assets live in [`assets/`](assets/).
-
-## Contributing
-
-This project is primarily a personal tool, but ideas and feedback are welcome. If you want to propose a larger change, please open an issue first.
+See [daily autoplan](docs/DAILY_AUTOPLANNER.md), [goal periods](docs/GOAL_PERIODS.md), [calendar](docs/PERSONAL_CALENDAR.md), [weather-aware planning](docs/CONTEXT_AWARE_PLANNING.md), [astrology](docs/ASTROLOGY_PERSONALIZATION.md), [categories](docs/CATEGORY_MANAGEMENT.md) and [private sync](docs/PRIVATE_SYNC.md).
 
 ## License
 
-MIT. See [`LICENSE`](LICENSE).
+MIT. See [LICENSE](LICENSE).
