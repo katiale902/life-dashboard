@@ -1,13 +1,14 @@
 <div align="center">
   <img src="assets/life-logo.svg" alt="Life" width="160" />
   <h1>Life Dashboard</h1>
-  <p><strong>Less deciding. More living.</strong></p>
-  <p>Personal planning · Pastel color coding · Local-first</p>
+  <p>A local-first dashboard for daily actions, energy, and long-term goals.</p>
 </div>
 
-![Illustrative future dashboard concept](assets/dashboard-preview.svg)
+![Today view with the retro plum palette, energy selector, focus list, and progress overview](assets/dashboard-preview.webp)
 
-*Visual MVP concept with sample data, not a verified screenshot. The automatic timeline, connected goal periods and astrology reflections are planned.*
+*Dashboard shown with built-in sample data.*
+
+The Today view brings energy, available focus time, and daily actions into one place. Use Brain dump to capture an idea and turn it into a task. The progress overview shows completion across all saved actions.
 
 ## Product direction
 
@@ -18,7 +19,7 @@ Open Life each morning to a proposed schedule that connects your commitments, da
 | Feature | Status on this branch |
 | --- | --- |
 | Goals, projects, tasks, energy, backups | Existing functionality |
-| Lilac and pink design, retro logo, name greeting | Code added |
+| Retro plum design, name greeting, responsive navigation | Code added |
 | Editable category names and colors | Code added |
 | Brain dump, browser voice capture, daily habits | Code added |
 | Dated energy and completion history | Code added |
@@ -32,11 +33,9 @@ Open Life each morning to a proposed schedule that connects your commitments, da
 | Private accounts and synchronization | Database and client module prepared; authentication, integration and isolation tests pending |
 | Installable PWA | Planned |
 
-New code is not yet browser-verified. No release or deployment is claimed.
-
 ## Run locally
 
-Clone the repository, switch to `feat/life-dashboard-v2`, then serve the folder with `python3 -m http.server 8000` and open http://localhost:8000. No build step is required. Voice recognition depends on browser support and may use the browser provider's service.
+Clone the repository and serve the folder with `python3 -m http.server 8000` and open http://localhost:8000. No build step is required. Voice recognition depends on browser support and may use the browser provider's service.
 
 ## Privacy
 
@@ -44,7 +43,7 @@ The running dashboard currently stores data in browser localStorage. Data and JS
 
 ## Checks
 
-Run `node --test tests/*.test.js` with Node.js 22. Tests cover backup validation, escaping, cloud-sync mocks and scheduling. Test execution and browser verification remain pending for this branch.
+Run `node --test tests/*.test.js` with Node.js 22. Tests cover backup validation, escaping, cloud-sync mocks and scheduling.
 
 ## Roadmap
 
