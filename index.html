@@ -596,7 +596,10 @@
     #categoryList > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
     #categoryList input[type=text] { flex: 1; min-width: 100px; }
     #categoryList input[type=color] { width: 44px; height: 44px; padding: 2px; }
-    #habitForm { display: grid; gap: 8px; max-width: 360px; margin: 12px 0; }
+    #habitForm { display: flex; gap: 8px; max-width: 480px; margin: 12px 0; }
+    #habitForm input { flex: 1; min-width: 0; }
+    .areas-note { margin: 12px 0 0; font-size: 0.85rem; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
     .modal-box { max-height: calc(100dvh - 48px); overflow: auto; }
 
     @media (max-width: 1100px) {
@@ -720,7 +723,7 @@
             <h2>Life areas</h2>
             <button class="primary" id="addGoalBtn">＋ Add goal</button>
           </div>
-          <div id="areasGrid" class="areas-grid"></div><details id="categoryManager"><summary>Manage categories</summary><div id="categoryList"></div><button type="button" class="secondary" id="addCategory">Add category</button></details><section class="section"><h2>Daily habits</h2><form id="habitForm"><label for="habitName">Habit</label><input id="habitName" maxlength="120" required><button class="primary" type="submit">Add habit</button></form><div id="habitList"></div></section>
+          <div id="areasGrid" class="areas-grid"></div><p id="areasNote" class="muted areas-note" hidden></p><details id="categoryManager"><summary>Manage categories</summary><div id="categoryList"></div><button type="button" class="secondary" id="addCategory">Add category</button></details><section class="section"><h2>Daily habits</h2><div id="habitList"></div><form id="habitForm"><label for="habitName" class="visually-hidden">New habit</label><input id="habitName" maxlength="120" required placeholder="Add a habit, e.g. Drink water"><button class="secondary" type="submit">Add</button></form></section>
         </div>
 
         <div class="section">
@@ -1081,7 +1084,6 @@
       document.getElementById('liveClock').textContent = time.toLocaleTimeString([], {
         hour: '2-digit',
         minute: '2-digit',
-        second: '2-digit',
         hour12: false
       });
     }
@@ -1142,8 +1144,17 @@
       const areas = categories();
       const grid = document.getElementById('areasGrid');
       grid.innerHTML = '';
+      const active = areas.filter(area => state.goals.some(goal => goal.area === area.key));
+      const emptyCount = areas.length - active.length;
+      const note = document.getElementById('areasNote');
+      note.textContent = active.length === 0
+        ? 'No goals yet. Add a goal to see its life area here.'
+        : emptyCount > 0
+          ? emptyCount + ' more area' + (emptyCount === 1 ? '' : 's') + ' without goals. Add a goal or use Manage categories.'
+          : '';
+      note.hidden = note.textContent === '';
 
-      areas.forEach(area => {
+      active.forEach(area => {
         const matchingGoals = state.goals.filter(goal => goal.area === area.key);
         const progress = matchingGoals.length
           ? Math.round(matchingGoals.reduce((sum, goal) => sum + Number(goal.progress || 0), 0) / matchingGoals.length)
@@ -1160,6 +1171,10 @@
         `;
         grid.appendChild(card);
       });
+    }
+
+    function linkedActionsLabel(count) {
+      return count === 0 ? 'No linked actions' : count + ' linked action' + (count === 1 ? '' : 's');
     }
 
     function renderGoals(containerId, list = state.goals) {
@@ -1183,8 +1198,8 @@
           <div class="goal-desc">${escapeHtml(goal.description || 'No description yet.')}</div>
           <div class="progress-bar"><span style="width:${Math.max(0, Math.min(100, goal.progress || 0))}%"></span></div>
           <div class="goal-foot">
-            <span>${escapeHtml(goal.progress || 0)}% complete</span>
-            <span>${state.tasks.filter(t => t.goalId === goal.id).length} actions</span>
+            <span>${escapeHtml(goal.progress || 0)}% · self-rated</span>
+            <span>${linkedActionsLabel(state.tasks.filter(t => t.goalId === goal.id).length)}</span>
           </div>
         `;
         container.appendChild(wrapper);
@@ -1238,7 +1253,14 @@
         const minutes = Number(task.time) > 0 ? Math.ceil(Number(task.time)) : 25;
         if (minutes <= remaining && selected.length < 3) { selected.push(task); remaining -= minutes; }
       }
-      return {selected,budget,remaining,eligible:tasks.length};
+      return {selected,budget,remaining,eligible:tasks.length,available,energy};
+    }
+
+    // Lower energy plans less of the available time: 50% at 1–3, 80% at 4–6, all of it at 7–10.
+    function budgetNote(plan) {
+      return plan.budget < plan.available
+        ? ' (' + plan.available + ' available, scaled for energy ' + plan.energy + '/10)'
+        : '';
     }
 
     function renderTasks() {
@@ -1292,8 +1314,8 @@
       const plan = dailyPlan();
       const next = plan.selected[0];
       document.getElementById('recommendationText').textContent = next
-        ? 'Start with “' + next.name + '”. Planned: ' + (plan.budget-plan.remaining) + ' of ' + plan.budget + ' focus minutes. Other tasks remain available in your records.'
-        : 'No task fits the current focus budget of ' + plan.budget + ' minutes. Consider a smaller action or adjust available time.';
+        ? 'Start with “' + next.name + '”. ' + (plan.budget-plan.remaining) + ' of ' + plan.budget + ' focus minutes planned' + budgetNote(plan) + '. Other tasks stay in your records.'
+        : 'No task fits your ' + plan.budget + ' focus minutes' + budgetNote(plan) + '. Try a smaller action or more time.';
     }
 
     function renderPlanner() {
@@ -1415,6 +1437,12 @@
       const list = document.getElementById('habitList');
       list.replaceChildren();
       const today = localDay();
+      if (!(state.habits || []).length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = 'No habits yet. Add one small thing you want to do every day.';
+        list.append(empty);
+      }
       for (const habit of (state.habits || [])) {
         const row = document.createElement('div');
         row.className = 'task-item';
@@ -1696,7 +1724,8 @@
     } else {
       renderDashboard();
     }
-    setInterval(updateClock, 1000);
+    updateClock();
+    setInterval(updateClock, 15000);
   </script>
 </body>
 </html>
