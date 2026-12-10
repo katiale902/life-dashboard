@@ -457,7 +457,9 @@
     .modal.open { display: flex; }
 
     .recovery-mode .app-header,
-    .recovery-mode #today > :not(#dataBackupSection) { display: none; }
+    .recovery-mode .page:not(#settings),
+    .recovery-mode #settings > :not(#dataBackupSection) { display: none; }
+    .recovery-mode #settings { display: block; }
 
     .modal-box {
       width: min(540px, 100%);
@@ -546,7 +548,7 @@
     .energy-button.selected { background: var(--purple); color: #fff; }
 
     .today-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-    .focus-panel, .voice-panel, .preferences { padding: clamp(16px, 2.5vw, 26px); }
+    .focus-panel, .voice-panel { padding: clamp(16px, 2.5vw, 26px); }
     .focus-plan { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 12px; margin-bottom: 12px; background: var(--purple-soft); color: var(--purple-strong); }
     .focus-plan p { overflow-wrap: anywhere; }
     .focus-budget { flex: 0 0 106px; }
@@ -590,9 +592,12 @@
     }
     .voice-panel :focus-visible { outline-color: #f6c6d7; }
     summary { cursor: pointer; padding-block: 8px; font-weight: 650; }
-    .preferences { margin-top: 24px; }
+    .settings-card { padding: clamp(16px, 2.5vw, 26px); margin-bottom: 16px; max-width: 720px; }
+    .settings-card h2 { margin-bottom: 8px; }
+    .settings-card form { display: grid; gap: 8px; max-width: 360px; margin-top: 12px; }
+    .settings-card form[hidden] { display: none; }
+    .settings-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     #nameForm:not([hidden]), #locationForm { display: grid; gap: 8px; max-width: 360px; margin: 8px 0; }
-    #locationSettings, #categoryManager { margin: 12px 0; }
     #categoryList > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
     #categoryList input[type=text] { flex: 1; min-width: 100px; }
     #categoryList input[type=color] { width: 44px; height: 44px; padding: 2px; }
@@ -641,6 +646,7 @@
         <button class="nav" data-page="history">History</button>
         <button class="nav" data-page="planner">Planner</button>
         <button class="nav" data-page="insights">Insights</button>
+        <button class="nav" data-page="settings">Settings</button>
       </nav>
     </header>
 
@@ -723,7 +729,7 @@
             <h2>Life areas</h2>
             <button class="primary" id="addGoalBtn">＋ Add goal</button>
           </div>
-          <div id="areasGrid" class="areas-grid"></div><p id="areasNote" class="muted areas-note" hidden></p><details id="categoryManager"><summary>Manage categories</summary><div id="categoryList"></div><button type="button" class="secondary" id="addCategory">Add category</button></details><section class="section"><h2>Daily habits</h2><div id="habitList"></div><form id="habitForm"><label for="habitName" class="visually-hidden">New habit</label><input id="habitName" maxlength="120" required placeholder="Add a habit, e.g. Drink water"><button class="secondary" type="submit">Add</button></form></section>
+          <div id="areasGrid" class="areas-grid"></div><p id="areasNote" class="muted areas-note" hidden></p><section class="section"><h2>Daily habits</h2><div id="habitList"></div><form id="habitForm"><label for="habitName" class="visually-hidden">New habit</label><input id="habitName" maxlength="120" required placeholder="Add a habit, e.g. Drink water"><button class="secondary" type="submit">Add</button></form></section>
         </div>
 
         <div class="section">
@@ -733,29 +739,50 @@
           <div id="goalsList" class="goals-grid"></div>
         </div>
 
-        <details class="card preferences">
-          <summary>Profile & preferences</summary>
+      </div>
+
+      <div id="settings" class="page">
+        <div class="section-head">
+          <div>
+            <h1>Settings</h1>
+          </div>
+        </div>
+
+        <section class="card settings-card" aria-labelledby="profileHeading">
+          <h2 id="profileHeading">Profile</h2>
+          <p class="muted" id="profileSummary"></p>
           <button type="button" class="secondary" id="editProfileName">Edit name</button>
           <form id="nameForm" hidden>
             <label for="profileName">What should we call you?</label>
             <input id="profileName" maxlength="60" autocomplete="given-name" required>
             <button type="submit" class="primary">Save name</button>
           </form>
-          <details id="locationSettings">
-            <summary>Location preferences</summary>
-            <form id="locationForm">
-              <label for="homeCity">City (optional)</label>
-              <input id="homeCity" maxlength="100" autocomplete="address-level2">
-              <label for="temperatureUnit">Temperature</label>
-              <select id="temperatureUnit"><option value="F">Fahrenheit</option><option value="C">Celsius</option></select>
-              <button class="secondary" type="submit">Save preferences</button>
-              <button class="secondary" type="button" id="skipLocation">Clear location</button>
-            </form>
-            <p class="muted">Time follows your device. Weather is not connected yet.</p>
-          </details>
-        </details>
+        </section>
 
-        <div class="section card" id="dataBackupSection" style="padding: 20px 22px; margin-bottom: 24px;">
+        <section class="card settings-card" id="locationSettings" aria-labelledby="locationHeading">
+          <h2 id="locationHeading">Location</h2>
+          <form id="locationForm">
+            <label for="homeCity">City (optional)</label>
+            <input id="homeCity" maxlength="100" autocomplete="address-level2">
+            <label for="temperatureUnit">Temperature</label>
+            <select id="temperatureUnit"><option value="F">Fahrenheit</option><option value="C">Celsius</option></select>
+            <div class="settings-actions">
+              <button class="primary" type="submit">Save location</button>
+              <button class="secondary" type="button" id="skipLocation">Clear location</button>
+            </div>
+          </form>
+          <p class="muted" id="locationStatus" role="status"></p>
+          <p class="muted">Time follows your device. Weather is not connected yet.</p>
+        </section>
+
+        <section class="card settings-card" id="categoryManager" aria-labelledby="categoriesHeading">
+          <h2 id="categoriesHeading">Life areas</h2>
+          <p class="muted">Rename areas or change their colors.</p>
+          <div id="categoryList"></div>
+          <button type="button" class="secondary" id="addCategory">Add category</button>
+        </section>
+
+        <div class="card settings-card" id="dataBackupSection">
           <div class="section-head">
             <div>
               <h2>Data & backups</h2>
@@ -1071,6 +1098,9 @@
       document.getElementById('greeting').textContent = state.profileName ? getGreeting() + ', ' + state.profileName + '.' : 'Welcome.';
       document.getElementById('nameForm').hidden = !!state.profileName;
       document.getElementById('editProfileName').hidden = !state.profileName;
+      document.getElementById('profileSummary').textContent = state.profileName
+        ? 'Today greets you as ' + state.profileName + '.'
+        : 'Add your name and Today will greet you by it.';
       document.getElementById('todayDate').textContent = today.toLocaleDateString(undefined, {
         weekday: 'long',
         month: 'long',
@@ -1150,7 +1180,7 @@
       note.textContent = active.length === 0
         ? 'No goals yet. Add a goal to see its life area here.'
         : emptyCount > 0
-          ? emptyCount + ' more area' + (emptyCount === 1 ? '' : 's') + ' without goals. Add a goal or use Manage categories.'
+          ? emptyCount + ' more area' + (emptyCount === 1 ? '' : 's') + ' without goals. Rename or recolor areas in Settings.'
           : '';
       note.hidden = note.textContent === '';
 
@@ -1616,6 +1646,7 @@
         document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
         const target = document.getElementById(btn.dataset.page);
         if (target) target.classList.add('active');
+        if (btn.dataset.page === 'settings') { fillLocationForm(); showLocationStatus(''); }
       });
     });
 
@@ -1654,17 +1685,19 @@
     document.getElementById('editProfileName').addEventListener('click',()=>{
       if(!state)return;
       document.getElementById('nameForm').hidden=false;
+      document.getElementById('editProfileName').hidden=true;
       const field=document.getElementById('profileName');field.value=state.profileName||'';field.focus();
     });
     document.getElementById('nameForm').addEventListener('submit',event=>{
       event.preventDefault();if(!state)return;
       const name=document.getElementById('profileName').value.trim();
       if(!name||name.length>60)return;
-      state.profileName=name;persist();renderTop();if(!state.locationPreference)document.getElementById('locationSettings').open=true;
+      state.profileName=name;persist();renderTop();
     });
-    document.getElementById('locationSettings').addEventListener('toggle',()=>{if(!state)return;document.getElementById('homeCity').value=state.locationPreference?.city||'';document.getElementById('temperatureUnit').value=state.locationPreference?.unit==='C'?'C':'F';});
-    document.getElementById('locationForm').addEventListener('submit',event=>{event.preventDefault();if(!state)return;state.locationPreference={city:document.getElementById('homeCity').value.trim().slice(0,100),unit:document.getElementById('temperatureUnit').value};persist();document.getElementById('locationSettings').open=false;});
-    document.getElementById('skipLocation').addEventListener('click',()=>{if(!state)return;state.locationPreference={city:'',unit:'F'};persist();document.getElementById('locationSettings').open=false;});
+    function fillLocationForm(){if(!state)return;document.getElementById('homeCity').value=state.locationPreference?.city||'';document.getElementById('temperatureUnit').value=state.locationPreference?.unit==='C'?'C':'F';}
+    function showLocationStatus(text){const el=document.getElementById('locationStatus');el.textContent=text;}
+    document.getElementById('locationForm').addEventListener('submit',event=>{event.preventDefault();if(!state)return;state.locationPreference={city:document.getElementById('homeCity').value.trim().slice(0,100),unit:document.getElementById('temperatureUnit').value};persist();showLocationStatus('Saved.');});
+    document.getElementById('skipLocation').addEventListener('click',()=>{if(!state)return;state.locationPreference={city:'',unit:'F'};persist();fillLocationForm();showLocationStatus('Location cleared.');});
     const voiceButton = document.getElementById('voiceCapture');
     const voiceStatus = document.getElementById('voiceStatus');
     const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
