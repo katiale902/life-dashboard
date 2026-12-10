@@ -10,7 +10,7 @@
 
 The Today view brings energy, available focus time, and daily actions into one place. Use Brain dump to capture an idea and turn it into a task. The progress overview shows completion across all saved actions.
 
-Today's focus picks up to three due actions that fit your time. Lower energy plans less of it: half your available minutes at energy 1–3, 80% at 4–6, and all of it at 7–10, and the focus line says when this scaling applies. Life areas only appear once they have a goal. Goal progress is self-rated; it is not calculated from linked actions yet.
+Today's focus picks up to three due actions that fit your time. Lower energy plans less of it: half your available minutes at energy 1–3, 80% at 4–6, and all of it at 7–10, and the focus line says when this scaling applies. Life areas only appear once they have a goal. Your name, location, life area names and colors, and backups live on the Settings page. Goal progress is self-rated; it is not calculated from linked actions yet.
 
 ## Product direction
 
@@ -22,6 +22,7 @@ Open Life each morning to a proposed schedule that connects your commitments, da
 | --- | --- |
 | Goals, projects, tasks, energy, backups | Existing functionality |
 | Retro plum design, name greeting, responsive navigation | Code added |
+| Settings page (profile, location, life areas, backups) | Code added |
 | Editable category names and colors | Code added |
 | Brain dump, browser voice capture, daily habits | Code added |
 | Dated energy and completion history | Code added |
@@ -41,7 +42,7 @@ Clone the repository and serve the folder with `python3 -m http.server 8000` and
 
 ## Privacy
 
-The running dashboard currently stores data in browser localStorage. Data and JSON backups are not encrypted. Clearing browser data can remove access; keep secure backups. Restore validates and saves before replacing existing state; corrupt data enters recovery mode. The website itself is not access-controlled. Private cloud accounts are not operational yet. Do not enter sensitive financial or personal information into an unverified deployment.
+The running dashboard currently stores data in browser localStorage. Data and JSON backups are not encrypted. Clearing browser data can remove access; keep secure backups. Export and restore backups from Settings → Data & backups. Restore validates and saves before replacing existing state. If saved data can't be read, the app opens in recovery mode, showing only Data & backups so you can export the damaged data before restoring. The website itself is not access-controlled. Private cloud accounts are not operational yet. Do not enter sensitive financial or personal information into an unverified deployment.
 
 ## Checks
 
