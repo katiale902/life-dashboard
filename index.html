@@ -628,12 +628,27 @@
       .task-item { gap: 8px; padding-inline: 10px; }
     }
 
+    #appConnection {font-size:.8rem;color:var(--muted);padding:8px 16px;text-align:center;overflow-wrap:anywhere;}
+    #appConnection:empty {display:none;}
+    #allActions .task-item,#agendaList .task-item {display:flex;flex-wrap:wrap;}
+    #allActions .task-item > div,#agendaList .task-item > div {flex:1 1 180px;min-width:0;}
+    #inboxList fieldset {min-width:0;max-width:100%;border:1px solid #d9acc7;border-radius:8px;padding:10px;}
+    #inboxList fieldset label {display:block;margin-top:8px;}
+    #inboxList fieldset input:not([type=checkbox]),#inboxList fieldset select {width:100%;min-width:0;font-size:16px;}
+    #inboxList fieldset input[type=checkbox] {width:auto;min-height:0;}
+    @media(max-width:760px) {
+      input:not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea {font-size:16px;}
+      .main {padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));}
+      .modal-box {max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);}
+      #historyGrid {grid-template-columns:repeat(4,minmax(0,1fr)) !important;}
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
     }
   </style>
 <link rel="icon" type="image/svg+xml" href="assets/life-icon.svg">
 <meta name="theme-color" content="#fbf5f1">
+<link rel="manifest" href="./manifest.webmanifest">
 </head>
 <body>
   <div class="app">
@@ -650,6 +665,7 @@
       </nav>
     </header>
 
+    <p id="appConnection" role="status" aria-live="polite"></p>
     <main class="main">
       <div id="today" class="page active">
         <header class="topbar">
@@ -764,6 +780,12 @@
           </form>
         </section>
 
+        <section class="card settings-card" aria-labelledby="installHeading">
+          <h2 id="installHeading">Install Life</h2>
+          <p class="muted" id="installStatus">Use your browser's install or Add to Home Screen option where available.</p>
+          <button type="button" class="secondary" id="installApp" hidden>Install app</button>
+          <p class="muted">Offline support caches application files only. Your data remains in this browser's unencrypted storage. Keep a backup.</p>
+        </section>
         <section class="card settings-card" aria-labelledby="planningHeading">
           <h2 id="planningHeading">Planning preferences</h2>
           <p id="planningSummary" class="muted"></p>
@@ -1884,5 +1906,6 @@
     updateClock();
     setInterval(updateClock, 15000);
   </script>
+  <script type="module" src="./assets/install.mjs"></script>
 </body>
 </html>
