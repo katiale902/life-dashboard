@@ -1,6 +1,6 @@
 // Cache only the public application shell, never user data or remote API responses.
 const PREFIX='life-dashboard-shell-';
-const CACHE=PREFIX+'v2';
+const CACHE=PREFIX+'v3';
 const SHELL=['./index.html','./manifest.webmanifest','./assets/life-icon.svg','./assets/life-logo.svg','./assets/dashboard-data.js','./assets/agenda.mjs','./assets/autoplan.mjs','./assets/personal-insights.mjs','./assets/recurrence.mjs','./assets/install.mjs','./assets/weather.mjs'];
 const urlFor=p=>new URL(p,self.registration.scope).href;
 const allowed=new Set(SHELL.map(urlFor));
