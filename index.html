@@ -700,6 +700,7 @@
               </div>
             </div>
             <div id="taskList" class="task-list"></div>
+            <p id="contextAdvice" class="muted" role="status"></p>
             <details style="margin-top:16px"><summary>Proposed daily timeline</summary>
               <p class="muted">Uses your remaining local day, focus minutes and appointments. Default finish: 18:00; 10-minute buffer between actions.</p>
               <div class="form-group"><label for="agendaEnd">Finish by</label><input type="time" id="agendaEnd" value="18:00"></div>
@@ -805,7 +806,15 @@
             </div>
           </form>
           <p class="muted" id="locationStatus" role="status"></p>
-          <p class="muted">Time follows your device. Weather is not connected yet.</p>
+          <p class="muted">Time follows your device. Weather is optional. No automatic location detection or background requests.</p>
+          <p class="muted">Searching sends the city you enter and your connection IP to Open-Meteo. Choosing a result sends approximate city coordinates. Free service is for non-commercial use only.</p>
+          <label for="weatherSearch">Weather city (not saved)</label><input id="weatherSearch" maxlength="100" autocomplete="off">
+          <button class="secondary" type="button" id="findWeatherCity">Search weather cities</button>
+          <label for="weatherCity">Choose a matching city</label><select id="weatherCity" disabled><option value="">Search first</option></select>
+          <button class="secondary" type="button" id="fetchWeather" disabled>Get current weather</button>
+          <button class="secondary" type="button" id="clearWeather">Clear weather</button>
+          <p id="weatherStatus" role="status"></p>
+          <p class="muted"><a href="https://open-meteo.com/" rel="noopener noreferrer" target="_blank">Weather data by Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer" target="_blank">CC BY 4.0</a>. Conditions are model estimates; consult official alerts for safety.</p>
         </section>
 
         <section class="card settings-card" id="categoryManager" aria-labelledby="categoriesHeading">
@@ -828,6 +837,7 @@
             <button class="secondary" id="importBtn">↑ Restore backup</button>
           </div>
           <input type="file" id="backupFile" accept="application/json" style="display:none;" />
+          <p class="muted">Backups contain readable personal records. Store them securely. Reset removes dashboard records from this browser only; downloaded copies are not deleted.</p><button type="button" class="secondary" id="resetLocalData">Reset local dashboard</button>
         </div>
 
       </div>
@@ -1060,6 +1070,7 @@
     import { proposeAgenda } from "./assets/agenda.mjs";
     import { splitCapture, goalProgress, weeklyReview } from "./assets/personal-insights.mjs";
     import { nextOccurrence, eventsForDay } from "./assets/recurrence.mjs";
+    import { findCities, currentWeather, weatherNote } from "./assets/weather.mjs";
     const STORAGE_KEY = 'life-dashboard-v1';
 
     const defaultState = { energy: 5, goals: [], projects: [], tasks: [], events: [], history: [] };
@@ -1415,12 +1426,49 @@
       document.getElementById('energyValue').textContent = state.energy;
     }
 
+    let weatherCities=[], weather=null, weatherEpoch=0, weatherBusy=false;
+    function renderContextAdvice(){
+      const el=document.getElementById('contextAdvice');
+      if(!state){el.textContent='';return;}
+      const note=weatherNote(weather,Date.now());
+      el.textContent=(state.energy<=3?'Low-energy day: consider one small action and leave room for rest. ':'')+note;
+    }
+    function setWeatherBusy(value){weatherBusy=value;document.getElementById('findWeatherCity').disabled=value;document.getElementById('fetchWeather').disabled=value||!weatherCities.length;}
+    document.getElementById('findWeatherCity').addEventListener('click',async()=>{
+      if(weatherBusy||!state)return;
+      const query=document.getElementById('weatherSearch').value.trim();
+      if(query.length<2){document.getElementById('weatherStatus').textContent='Enter at least two characters.';return;}
+      const epoch=++weatherEpoch;setWeatherBusy(true);weather=null;weatherCities=[];renderContextAdvice();
+      const select=document.getElementById('weatherCity');select.replaceChildren(new Option('Choose a city',''));select.disabled=true;
+      const status=document.getElementById('weatherStatus');status.textContent='Searching…';
+      try{const found=await findCities(query);if(epoch!==weatherEpoch)return;weatherCities=found;found.forEach((c,i)=>select.add(new Option(c.label,String(i))));select.disabled=!found.length;status.textContent=found.length?'Select a matching city, then request weather.':'No matching cities.';}
+      catch{if(epoch===weatherEpoch)status.textContent='Weather search unavailable. Daily planning still works.';}
+      finally{if(epoch===weatherEpoch)setWeatherBusy(false);}
+    });
+    document.getElementById('fetchWeather').addEventListener('click',async()=>{
+      if(weatherBusy||!state)return;
+      const value=document.getElementById('weatherCity').value;
+      if(value==='')return;
+      const city=weatherCities[Number(value)];if(!city)return;
+      const epoch=++weatherEpoch;setWeatherBusy(true);weather=null;renderContextAdvice();
+      const status=document.getElementById('weatherStatus');status.textContent='Fetching current conditions…';
+      try{const result=await currentWeather(city,state.locationPreference?.unit||'F');if(epoch!==weatherEpoch)return;weather=result;status.textContent=result.label+' · '+result.temperature+'°'+result.unit+' · fetched '+new Date(result.fetchedAt).toLocaleTimeString()+'.';renderContextAdvice();}
+      catch{if(epoch===weatherEpoch)status.textContent='Weather unavailable. No weather-based recommendation is being made.';}
+      finally{if(epoch===weatherEpoch)setWeatherBusy(false);}
+    });
+    function clearWeather(){
+      weatherEpoch++;weather=null;weatherCities=[];setWeatherBusy(false);
+      const select=document.getElementById('weatherCity');select.replaceChildren(new Option('Search first',''));select.disabled=true;
+      document.getElementById('weatherSearch').value='';document.getElementById('weatherStatus').textContent='Weather cleared.';renderContextAdvice();
+    }
+    document.getElementById('clearWeather').addEventListener('click',clearWeather);
     function renderRecommendation() {
       const plan = dailyPlan();
       const next = plan.selected[0];
       document.getElementById('recommendationText').textContent = next
         ? 'Start with “' + next.name + '”. ' + (plan.budget-plan.remaining) + ' of ' + plan.budget + ' focus minutes planned' + budgetNote(plan) + '. Other tasks stay in your records.'
         : 'No task fits your ' + plan.budget + ' focus minutes' + budgetNote(plan) + '. Try a smaller action or more time.';
+      renderContextAdvice();
     }
 
     function renderPlanner() {
@@ -1760,6 +1808,7 @@
           alert('The backup could not be saved in this browser. Your existing data was not replaced.');
           return;
         }
+        clearWeather();
         state = parsed;
         damagedData = null;
         document.body.classList.remove('recovery-mode');
@@ -1789,6 +1838,12 @@
       });
     });
 
+    document.getElementById('resetLocalData').addEventListener('click',()=>{
+      if(!confirm('Permanently remove this browser’s dashboard records? Export a backup first. This cannot be undone.'))return;
+      if(prompt('Type RESET to confirm')!=='RESET')return;
+      try{localStorage.removeItem(STORAGE_KEY);}catch{alert('Could not clear browser storage. Your records may remain.');return;}
+      clearWeather();location.reload();
+    });
     document.getElementById('exportBtn').addEventListener('click', exportBackup);
     document.getElementById('importBtn').addEventListener('click', () => document.getElementById('backupFile').click());
     document.getElementById('backupFile').addEventListener('change', importBackup);
@@ -1836,7 +1891,7 @@
     function fillLocationForm(){if(!state)return;document.getElementById('homeCity').value=state.locationPreference?.city||'';document.getElementById('temperatureUnit').value=state.locationPreference?.unit==='C'?'C':'F';}
     function showLocationStatus(text){const el=document.getElementById('locationStatus');el.textContent=text;}
     document.getElementById('locationForm').addEventListener('submit',event=>{event.preventDefault();if(!state)return;state.locationPreference={city:document.getElementById('homeCity').value.trim().slice(0,100),unit:document.getElementById('temperatureUnit').value};persist();showLocationStatus('Saved.');});
-    document.getElementById('skipLocation').addEventListener('click',()=>{if(!state)return;state.locationPreference={city:'',unit:'F'};persist();fillLocationForm();showLocationStatus('Location cleared.');});
+    document.getElementById('skipLocation').addEventListener('click',()=>{if(!state)return;state.locationPreference={city:'',unit:'F'};persist();fillLocationForm();showLocationStatus('Location cleared.');clearWeather();});
     const voiceButton = document.getElementById('voiceCapture');
     const voiceStatus = document.getElementById('voiceStatus');
     const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1905,6 +1960,7 @@
     }
     updateClock();
     setInterval(updateClock, 15000);
+    setInterval(renderContextAdvice,60000);
   </script>
   <script type="module" src="./assets/install.mjs"></script>
 </body>
