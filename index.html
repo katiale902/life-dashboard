@@ -847,6 +847,7 @@
         </div>
 
         <div id="scheduleList" class="task-list"></div>
+        <section class="card" style="padding:20px;margin-top:18px"><h2>All actions</h2><p class="muted">Edit, complete or reopen actions, including future and unscheduled items.</p><div id="allActions" class="task-list"></div></section>
       </div>
 
       <div id="history" class="page">
@@ -936,6 +937,7 @@
       </div>
 
       <div class="form-group">
+        <label for="goalPeriod">Goal horizon</label><select id="goalPeriod"><option value="any">No fixed period</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select><label for="goalDue">Target date (optional)</label><input type="date" id="goalDue">
         <label>Why does it matter?</label>
         <textarea id="goalDescription" placeholder="Describe what success looks like..."></textarea>
       </div>
@@ -971,7 +973,7 @@
 
   <div class="modal" id="taskModal">
     <div class="modal-box">
-      <h2>Add a daily action</h2>
+      <h2 id="taskModalHeading">Add a daily action</h2>
       <p class="muted">Make it specific and easy to complete.</p>
 
       <div class="form-group">
@@ -986,7 +988,7 @@
 
       <div class="form-group">
         <label>Estimated time</label>
-        <input id="taskTime" type="number" min="5" step="5" value="25" />
+        <input id="taskTime" type="number" min="1" max="480" step="1" value="25" /><label for="taskDue">Due date</label><input id="taskDue" type="date"><label for="taskRepeat">Repeat after completion</label><select id="taskRepeat"><option value="none">Never</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select>
       </div>
 
       <div class="modal-actions">
@@ -1009,7 +1011,7 @@
       </div>
       <div class="form-group">
         <label>Time</label>
-        <input id="eventTime" type="time" /><label for="eventDuration">Duration (minutes)</label><input id="eventDuration" type="number" min="1" max="1440" value="60" />
+        <input id="eventTime" type="time" /><label for="eventDuration">Duration (minutes)</label><input id="eventDuration" type="number" min="1" max="1440" value="60" /><label for="eventRepeat">Repeat appointment</label><select id="eventRepeat"><option value="none">Never</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select>
       </div>
       <div class="modal-actions">
         <button class="secondary" data-close="eventModal">Cancel</button>
@@ -1035,6 +1037,7 @@
   <script type="module">
     import { proposeAgenda } from "./assets/agenda.mjs";
     import { splitCapture, goalProgress, weeklyReview } from "./assets/personal-insights.mjs";
+    import { nextOccurrence, eventsForDay } from "./assets/recurrence.mjs";
     const STORAGE_KEY = 'life-dashboard-v1';
 
     const defaultState = { energy: 5, goals: [], projects: [], tasks: [], events: [], history: [] };
@@ -1219,7 +1222,7 @@
       active.forEach(area => {
         const matchingGoals = state.goals.filter(goal => goal.area === area.key);
         const progress = matchingGoals.length
-          ? Math.round(matchingGoals.reduce((sum, goal) => sum + Number(goal.progress || 0), 0) / matchingGoals.length)
+          ? Math.round(matchingGoals.reduce((sum, goal) => sum + goalProgress(goal,state.tasks).percent, 0) / matchingGoals.length)
           : 0;
 
         const card = document.createElement('div');
@@ -1258,7 +1261,7 @@
             <h3>${escapeHtml(goal.name)}</h3>
             <span class="badge">${escapeHtml(categories().find(c=>c.key===goal.area)?.label || goal.area)}</span>
           </div>
-          <div class="goal-desc">${escapeHtml(goal.description || 'No description yet.')}</div>
+          <div class="goal-desc">${escapeHtml(goal.description || 'No description yet.')}</div><p class="muted">${escapeHtml(goal.period && goal.period !== "any" ? goal.period : "No fixed period")}${goal.due ? " · Target "+escapeHtml(goal.due) : ""}</p>
           <div class="progress-bar"><span style="width:${progress.percent}%"></span></div>
           <div class="goal-foot">
             <span>${progress.percent}% · ${progress.linked ? "linked action completion" : "self-rated"}</span>
@@ -1364,7 +1367,7 @@
       list.replaceChildren(); deferred.replaceChildren();
       const now = new Date();
       try {
-        const result = proposeAgenda({date:localDay(now),start:now.getHours()*60+now.getMinutes(),end:document.getElementById('agendaEnd').value,budget:dailyPlan().budget,tasks:state.tasks,events:state.events});
+        const result = proposeAgenda({date:localDay(now),start:now.getHours()*60+now.getMinutes(),end:document.getElementById('agendaEnd').value,budget:dailyPlan().budget,tasks:state.tasks,events:eventsForDay(state.events,localDay(now))});
         status.textContent = result.warning || (result.scheduled.length ? 'Suggested timeline · '+result.scheduled.length+' actions. Your tasks and appointments are unchanged.' : 'No actions fit the remaining planning window.');
         const time = n => String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
         for(const item of [...result.commitments.map(c=>({...c,fixed:true})),...result.scheduled].sort((a,b)=>a.start-b.start)){
@@ -1400,7 +1403,7 @@
 
     function renderPlanner() {
       const date = document.getElementById('plannerDate').value || localDay();
-      const events = state.events.filter(event => event.date === date);
+      const events = eventsForDay(state.events,date);
       const list = document.getElementById('scheduleList');
 
       if (!events.length) {
@@ -1420,13 +1423,14 @@
             <div class="task-name">${escapeHtml(event.title)}</div>
             <div class="task-meta"><span>${escapeHtml(event.time || 'All day')}</span><span>${escapeHtml(event.duration ? event.duration + ' min' : 'Duration not set')}</span></div>
           </div>
-          <button class="secondary" data-delete-event="${escapeHtml(event.id)}" style="padding: 7px 10px; font-size: 0.7rem;">Delete</button>
+          <button class="secondary" data-delete-event="${escapeHtml(event.id)}" style="padding: 7px 10px; font-size: 0.7rem;">${event.repeat && event.repeat !== "none" ? "Delete series" : "Delete"}</button>
         `;
         list.appendChild(row);
       });
 
       list.querySelectorAll('[data-delete-event]').forEach(button => {
         button.addEventListener('click', () => {
+          if(!confirm("Delete this appointment or entire repeating series?"))return;
           state.events = state.events.filter(event => event.id !== button.dataset.deleteEvent);
           persist();
           renderPlanner();
@@ -1583,6 +1587,7 @@
       renderGoals('allGoalsList');
       renderProjects();
       renderTasks();
+      renderAllActions();
       renderStats();
       renderRecommendation();
       renderAgenda();
@@ -1597,7 +1602,11 @@
     }
 
     function toggleTask(taskId) {
-      state.tasks = state.tasks.map(task => task.id === taskId ? { ...task, done: !task.done, completedOn: task.done ? null : localDay() } : task);
+      const task=state.tasks.find(t=>t.id===taskId);if(!task)return;
+      const today=localDay(), series=task.seriesId||task.id;
+      const next=task.done?null:nextOccurrence(task.date||today,today,task.repeat);
+      state.tasks=state.tasks.map(t=>t.id===taskId?{...t,done:!t.done,completedOn:t.done?null:today,...(next?{seriesId:series}:{})}:t);
+      if(next&&!state.tasks.some(t=>t.id!==taskId&&t.seriesId===series&&t.date===next))state.tasks.push({...task,id:crypto.randomUUID(),seriesId:series,date:next,done:false,completedOn:null});
       persist();
       renderDashboard();
     }
@@ -1613,12 +1622,15 @@
         name,
         area,
         description,
+        period: document.getElementById("goalPeriod").value,
+        due: document.getElementById("goalDue").value || null,
         progress: 0
       });
       persist();
       closeModal('goalModal');
       document.getElementById('goalName').value = '';
       document.getElementById('goalDescription').value = '';
+      document.getElementById('goalPeriod').value='any';document.getElementById('goalDue').value='';
       renderDashboard();
     }
 
@@ -1638,19 +1650,39 @@
       renderDashboard();
     }
 
+    let editingTaskId=null;
+    function editAction(task=null){
+      editingTaskId=task?.id||null;
+      document.getElementById('taskModalHeading').textContent=task?'Edit action':'Add a daily action';
+      document.getElementById('saveTaskBtn').textContent=task?'Save action':'Add action';
+      document.getElementById('taskName').value=task?.name||'';
+      document.getElementById('taskGoal').value=task?.goalId||'';
+      document.getElementById('taskTime').value=task?.time??25;
+      document.getElementById('taskDue').value=task?.date||localDay();
+      document.getElementById('taskRepeat').value=task?.repeat||'none';
+      openModal('taskModal');
+    }
+    function renderAllActions(){
+      const list=document.getElementById('allActions');list.replaceChildren();
+      if(!state.tasks.length){list.textContent='No actions yet.';return;}
+      for(const task of state.tasks){
+        const row=document.createElement('div');row.className='task-item';
+        const label=document.createElement('div');label.textContent=task.name+' · '+(task.date||'No due date')+' · '+(task.time??25)+' min'+(task.repeat&&task.repeat!=='none'?' · '+task.repeat:'');
+        const toggle=document.createElement('button');toggle.className='secondary';toggle.textContent=task.done?'Reopen':'Complete';toggle.addEventListener('click',()=>toggleTask(task.id));
+        const edit=document.createElement('button');edit.className='secondary';edit.textContent='Edit';edit.addEventListener('click',()=>editAction(task));
+        const remove=document.createElement('button');remove.className='secondary';remove.textContent='Delete';remove.addEventListener('click',()=>{if(!confirm('Delete this action? Its completion record will also be removed.'))return;state.tasks=state.tasks.filter(t=>t.id!==task.id);persist();renderDashboard();});
+        row.append(label,toggle,edit,remove);list.append(row);
+      }
+    }
     function handleTaskSave() {
       const name = document.getElementById('taskName').value.trim();
       const goalId = document.getElementById('taskGoal').value || null;
-      const time = Number(document.getElementById('taskTime').value) || 25;
-      if (!name) return;
-      state.tasks.push({
-        id: crypto.randomUUID(),
-        goalId,
-        name,
-        done: false,
-        time,
-        date: localDay()
-      });
+      const time = Number(document.getElementById('taskTime').value);
+      if (!name || !Number.isInteger(time) || time<1 || time>480) {alert('Enter an action and a duration from 1 to 480 minutes.');return;}
+      const fields={goalId,name,time,date:document.getElementById('taskDue').value||localDay(),repeat:document.getElementById('taskRepeat').value};
+      if(editingTaskId)state.tasks=state.tasks.map(t=>t.id===editingTaskId?{...t,...fields}:t);
+      else state.tasks.push({id:crypto.randomUUID(),done:false,...fields});
+      editingTaskId=null;
       persist();
       closeModal('taskModal');
       document.getElementById('taskName').value = '';
@@ -1666,12 +1698,12 @@
       const duration = Number(document.getElementById('eventDuration').value);
       const [hour, minute] = time.split(':').map(Number);
       if (!Number.isInteger(duration) || duration < 1 || hour*60+minute+duration > 1440) { alert('Choose a valid duration ending before midnight.'); return; }
-      state.events.push({ id: crypto.randomUUID(), title, date, time, duration });
+      state.events.push({ id: crypto.randomUUID(), title, date, time, duration, repeat:document.getElementById('eventRepeat').value });
       persist();
       closeModal('eventModal');
       document.getElementById('eventTitle').value = '';
       document.getElementById('eventDate').value = '';
-      document.getElementById('eventTime').value = '';
+      document.getElementById('eventTime').value = '';document.getElementById('eventRepeat').value='none';
       renderDashboard();
     }
 
@@ -1746,7 +1778,7 @@
     document.getElementById('addProjectBtn').addEventListener('click', () => openModal('projectModal'));
     document.getElementById('saveProjectBtn').addEventListener('click', handleProjectSave);
 
-    document.getElementById('addTaskBtn').addEventListener('click', () => openModal('taskModal'));
+    document.getElementById('addTaskBtn').addEventListener('click', () => editAction());
     document.getElementById('saveTaskBtn').addEventListener('click', handleTaskSave);
 
     document.getElementById('addEventBtn').addEventListener('click', () => openModal('eventModal'));
