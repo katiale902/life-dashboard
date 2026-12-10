@@ -684,6 +684,11 @@
               </div>
             </div>
             <div id="taskList" class="task-list"></div>
+            <details style="margin-top:16px"><summary>Proposed daily timeline</summary>
+              <p class="muted">Uses your remaining local day, focus minutes and appointments. Default finish: 18:00; 10-minute buffer between actions.</p>
+              <div class="form-group"><label for="agendaEnd">Finish by</label><input type="time" id="agendaEnd" value="18:00"></div>
+              <p id="agendaStatus" class="muted" role="status"></p><div id="agendaList" class="task-list"></div><div id="agendaDeferred" class="muted"></div>
+            </details>
           </section>
 
           <section class="voice-panel" aria-labelledby="inboxHeading">
@@ -1008,31 +1013,11 @@
   </div>
 
   <script src="assets/dashboard-data.js"></script>
-  <script>
+  <script type="module">
+    import { proposeAgenda } from "./assets/agenda.mjs";
     const STORAGE_KEY = 'life-dashboard-v1';
 
-    const defaultState = {
-      energy: 5,
-      goals: [
-        { id: crypto.randomUUID(), name: 'Build a more stable routine', area: 'personal', description: 'Create a weekly rhythm that keeps my priorities consistent.', progress: 45 },
-        { id: crypto.randomUUID(), name: 'Improve financial clarity', area: 'finance', description: 'Track spending and reduce unnecessary costs.', progress: 60 },
-        { id: crypto.randomUUID(), name: 'Create a calmer home', area: 'home', description: 'Keep the space organized and easier to maintain.', progress: 30 }
-      ],
-      projects: [
-        { id: crypto.randomUUID(), name: 'Weekly reset system', goalId: null, description: 'Set recurring habits for weekly planning and review.' },
-        { id: crypto.randomUUID(), name: 'Savings plan', goalId: null, description: 'Build consistent contributions toward a stronger safety net.' }
-      ],
-      tasks: [
-        { id: crypto.randomUUID(), goalId: null, name: 'Review weekly spending', done: false, time: 25, date: localDay() },
-        { id: crypto.randomUUID(), goalId: null, name: 'Do a 10-minute home reset', done: false, time: 10, date: localDay() },
-        { id: crypto.randomUUID(), goalId: null, name: 'Plan top three priorities', done: true, time: 20, date: localDay() }
-      ],
-      events: [
-        { id: crypto.randomUUID(), title: 'Focus block', date: localDay(), time: '09:00' },
-        { id: crypto.randomUUID(), title: 'Workout', date: localDay(), time: '18:30' }
-      ],
-      history: []
-    };
+    const defaultState = { energy: 5, goals: [], projects: [], tasks: [], events: [], history: [] };
 
     let damagedData = null;
     let state = loadState();
@@ -1326,6 +1311,23 @@
       });
     }
 
+    function renderAgenda() {
+      const list = document.getElementById('agendaList'), status = document.getElementById('agendaStatus'), deferred = document.getElementById('agendaDeferred');
+      list.replaceChildren(); deferred.replaceChildren();
+      const now = new Date();
+      try {
+        const result = proposeAgenda({date:localDay(now),start:now.getHours()*60+now.getMinutes(),end:document.getElementById('agendaEnd').value,budget:dailyPlan().budget,tasks:state.tasks,events:state.events});
+        status.textContent = result.warning || (result.scheduled.length ? 'Suggested timeline · '+result.scheduled.length+' actions. Your tasks and appointments are unchanged.' : 'No actions fit the remaining planning window.');
+        const time = n => String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+        for(const item of [...result.commitments.map(c=>({...c,fixed:true})),...result.scheduled].sort((a,b)=>a.start-b.start)){
+          const row=document.createElement('div');row.className='task-item';
+          const label=document.createElement('div');label.textContent=time(item.start)+'–'+time(item.end)+' · '+(item.fixed?item.title:item.name)+(item.fixed?' (appointment)':item.estimatedDuration?' (estimated)':'');row.append(label);
+          if(!item.fixed){const button=document.createElement('button');button.className='secondary';button.textContent='Complete';button.addEventListener('click',()=>toggleTask(item.id));row.append(button);}
+          list.append(row);
+        }
+        if(result.unscheduled.length){const p=document.createElement('p');p.textContent='Not scheduled:';deferred.append(p);const ul=document.createElement('ul');for(const t of result.unscheduled){const li=document.createElement('li');li.textContent=t.name+' — '+t.reason;ul.append(li);}deferred.append(ul);}
+      } catch {status.textContent='Unable to suggest a timeline. Review appointment times, durations and task records.';}
+    }
     function renderStats() {
       const totalGoals = state.goals.length;
       const totalTasks = state.tasks.length;
@@ -1380,6 +1382,7 @@
           state.events = state.events.filter(event => event.id !== button.dataset.deleteEvent);
           persist();
           renderPlanner();
+          renderAgenda();
         });
       });
     }
@@ -1503,6 +1506,7 @@
       renderTasks();
       renderStats();
       renderRecommendation();
+      renderAgenda();
       renderPlanner();
       renderHistory();
       renderInsights();
@@ -1744,7 +1748,8 @@
       state.inbox.push({id:crypto.randomUUID(),text,createdOn:localDay()});
       persist(); field.value=''; renderInbox();
     });
-    document.getElementById('dailyMinutes').addEventListener('input', () => { if(state) { renderTasks(); renderRecommendation(); } });
+    document.getElementById('dailyMinutes').addEventListener('input', () => { if(state) { renderTasks(); renderRecommendation(); renderAgenda(); } });
+    document.getElementById('agendaEnd').addEventListener('change', () => { if(state) renderAgenda(); });
     document.getElementById('plannerDate').addEventListener('change', renderPlanner);
     document.getElementById('plannerDate').value = localDay();
 

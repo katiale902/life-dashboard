@@ -6,11 +6,15 @@
 
 ![Today view with the retro plum palette, energy selector, focus list, and progress overview](assets/dashboard-preview.webp)
 
-*Dashboard shown with built-in sample data.*
+*Historical dashboard preview shown with illustrative sample data; new users now start with empty records.*
 
 The Today view brings energy, available focus time, and daily actions into one place. Use Brain dump to capture an idea and turn it into a task. The progress overview shows completion across all saved actions.
 
 Today's focus picks up to three due actions that fit your time. Lower energy plans less of it: half your available minutes at energy 1–3, 80% at 4–6, and all of it at 7–10, and the focus line says when this scaling applies. Life areas only appear once they have a goal. Your name, location, life area names and colors, and backups live on the Settings page. Goal progress is self-rated; it is not calculated from linked actions yet.
+
+## Proposed daily timeline
+
+Expand **Proposed daily timeline** under Today’s focus. The suggestion uses the current local time, energy-scaled focus budget, due or undated incomplete actions, and dated appointments. Finish time defaults to 18:00 and can be changed for the current session. Ten-minute buffers separate flexible actions in a free interval. Unknown appointment durations and overlapping appointments block suggestions rather than guessing. Unscheduled actions remain visible; completing an action recalculates the proposal. The timeline is a suggestion, not a saved calendar or locked plan. Existing records are preserved; fresh users start with empty goals, tasks, projects and events. No personal details are embedded.
 
 ## Product direction
 
@@ -27,7 +31,7 @@ Open Life each morning to a proposed schedule that connects your commitments, da
 | Brain dump, browser voice capture, daily habits | Code added |
 | Dated energy and completion history | Code added |
 | Appointment durations and energy-aware focus selection | Code added |
-| Automatic daily scheduling | Standalone engine and regression tests written; timeline integration pending |
+| Automatic daily scheduling | Proposed timeline integrated into Today; automated and browser verification pending |
 | Daily, weekly, monthly and annual goals | Specified |
 | Birthdays, recurring schedules and holidays | Specified |
 | Location and temperature preferences | Code added; live weather pending |
@@ -38,7 +42,7 @@ Open Life each morning to a proposed schedule that connects your commitments, da
 
 ## Run locally
 
-Clone the repository and serve the folder with `python3 -m http.server 8000` and open http://localhost:8000. No build step is required. Voice recognition depends on browser support and may use the browser provider's service.
+Clone the repository and serve the folder with `python3 -m http.server 8000` and open http://localhost:8000. No build step is required. Serve over HTTP rather than opening the HTML file directly, because the agenda uses JavaScript modules. Voice recognition depends on browser support and may use the browser provider's service.
 
 ## Privacy
 
@@ -46,7 +50,7 @@ The running dashboard currently stores data in browser localStorage. Data and JS
 
 ## Checks
 
-Run `node --test tests/*.test.js` with Node.js 22. Tests cover backup validation, escaping, cloud-sync mocks and scheduling.
+Run `node --test tests/*.test.js` with Node.js 22. Tests cover backup validation, escaping, cloud-sync mocks and scheduling, including the new agenda adapter. New tests have not yet been executed.
 
 ## Roadmap
 
