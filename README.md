@@ -72,6 +72,10 @@ The running dashboard currently stores data in browser localStorage. Data and JS
 
 Run `node --test tests/*.test.js` with Node.js 22. Tests cover backup validation, escaping, cloud-sync mocks and scheduling, including the new agenda adapter. New tests have not yet been executed.
 
+## Browser and accessibility verification
+
+A local Playwright configuration and synthetic browser scenarios cover first-run preferences, action capture and completion, accessibility and offline reload on desktop and mobile Chromium. No new GitHub Actions workflow is required. Review stable versions and advisories for `@playwright/test` and `@axe-core/playwright`, install as pinned development-only dependencies and commit the generated lockfile before running `npx playwright install chromium` and `npx playwright test`. Run `npm audit` after installation. Dependencies and browser binaries have not been installed in the current environment; tests are not verified. See [release and dependency review](docs/RELEASE_VERIFICATION.md) for IndexedDB migration, service-worker, licensing and cloud isolation gates. Backups larger than 10 MiB are rejected on import; keep older backups and verify restore before migrating storage.
+
 ## Roadmap
 
 See [daily autoplan](docs/DAILY_AUTOPLANNER.md), [goal periods](docs/GOAL_PERIODS.md), [calendar](docs/PERSONAL_CALENDAR.md), [weather-aware planning](docs/CONTEXT_AWARE_PLANNING.md), [astrology](docs/ASTROLOGY_PERSONALIZATION.md), [categories](docs/CATEGORY_MANAGEMENT.md) and [private sync](docs/PRIVATE_SYNC.md).
