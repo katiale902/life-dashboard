@@ -28,6 +28,10 @@ Capture a note using text or optional browser dictation. Select **Review actions
 
 Open **Planner → All actions** to edit, complete, reopen or delete any action, including future and unscheduled ones. Set a due date and optional daily or weekly recurrence. Completing a repeating action creates the next future occurrence on its original cadence; missed dates are skipped, and reopening a completed occurrence retains its already-created successor. Editing or deleting an occurrence affects only that record. Repeating appointments appear on matching calendar days and block the daily agenda; deleting one removes its entire series after confirmation. Individual appointment exceptions are not supported yet. Choose a daily, weekly, monthly or yearly horizon and optional target date when creating a goal. Horizons are labels, not automatically generated milestones. All data remains local. Four recurrence tests are written; execution and browser verification are pending.
 
+## Install and offline use
+
+On a supported browser, open Settings → Install Life or use the browser's Add to Home Screen option. Installation requires HTTPS or localhost. After the first successful online cache setup, the public application shell is designed to work offline; personal records remain in browser storage and are not cached by the service worker. Voice recognition may need connectivity. Export backups regularly. Clearing browser storage or uninstalling may remove local records. Installation, offline reload and narrow-screen behavior have not yet been verified on devices. For each release that changes application shell assets, bump the cache version in `sw.js` and update its asset list; an updated worker activates after old tabs close. Do not use the offline shell for future authenticated responses without reviewing the caching policy.
+
 ## Product direction
 
 Open Life each morning to a proposed schedule that connects your commitments, daily actions and long-term goals. Designed for personal use and a small circle of invited friends.
@@ -50,7 +54,7 @@ Open Life each morning to a proposed schedule that connects your commitments, da
 | Astrology-inspired advice | Specified; optional and non-predictive |
 | Financial tracking | Planned; manual entry first |
 | Private accounts and synchronization | Database and client module prepared; authentication, integration and isolation tests pending |
-| Installable PWA | Planned |
+| Installable PWA | Manifest, offline shell and install controls integrated; device verification pending |
 
 ## Run locally
 
