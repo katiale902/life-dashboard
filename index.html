@@ -764,6 +764,12 @@
           </form>
         </section>
 
+        <section class="card settings-card" aria-labelledby="planningHeading">
+          <h2 id="planningHeading">Planning preferences</h2>
+          <p id="planningSummary" class="muted"></p>
+          <button type="button" class="secondary" id="editPlanning">Edit setup</button>
+        </section>
+
         <section class="card settings-card" id="locationSettings" aria-labelledby="locationHeading">
           <h2 id="locationHeading">Location</h2>
           <form id="locationForm">
@@ -1012,6 +1018,19 @@
     </div>
   </div>
 
+  <dialog id="setupDialog" aria-labelledby="setupHeading" style="width:min(92vw,460px);max-height:85vh;overflow:auto;border:1px solid var(--purple);border-radius:16px;padding:24px;background:var(--pink-soft);color:var(--purple-strong)">
+    <h2 id="setupHeading">Make this space yours</h2>
+    <p>Choose your planning preferences. Everything is optional; you can change these later in Settings.</p>
+    <p class="muted">No account required. Preferences are saved in this browser, not encrypted. Avoid sensitive details.</p>
+    <form id="setupForm">
+      <div class="form-group"><label for="setupName">Preferred name (optional)</label><input id="setupName" maxlength="60" autocomplete="given-name"></div>
+      <div class="form-group"><label for="setupMinutes">Daily focus minutes</label><input id="setupMinutes" type="number" min="0" max="480" step="1" required value="60"></div>
+      <div class="form-group"><label for="setupEnd">Usual finish time</label><input id="setupEnd" type="time" required value="18:00"></div>
+      <p id="setupStatus" role="status"></p>
+      <button type="submit" class="primary">Save preferences</button>
+      <button type="button" class="secondary" id="setupSkip">Not now</button>
+    </form>
+  </dialog>
   <script src="assets/dashboard-data.js"></script>
   <script type="module">
     import { proposeAgenda } from "./assets/agenda.mjs";
@@ -1019,13 +1038,14 @@
 
     const defaultState = { energy: 5, goals: [], projects: [], tasks: [], events: [], history: [] };
 
+    let freshStart = false;
     let damagedData = null;
     let state = loadState();
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw === null) return defaultState;
+        if (raw === null) { freshStart = true; return defaultState; }
         const parsed = JSON.parse(raw);
         if (isDashboardState(parsed)) return parsed;
         damagedData = raw;
@@ -1078,7 +1098,33 @@
       }
     }
 
+    function applyPlanningPreferences() {
+      document.getElementById('dailyMinutes').value = state.planningPreferences?.minutes ?? 60;
+      document.getElementById('agendaEnd').value = state.planningPreferences?.finish ?? '18:00';
+    }
+    function openSetup() {
+      if (!state) return;
+      document.getElementById('setupName').value = state.profileName || '';
+      document.getElementById('setupMinutes').value = state.planningPreferences?.minutes ?? 60;
+      document.getElementById('setupEnd').value = state.planningPreferences?.finish ?? '18:00';
+      document.getElementById('setupStatus').textContent = '';
+      document.getElementById('setupDialog').showModal();
+    }
+    function finishSetup(save) {
+      if (!state) return;
+      const next = {...state, setupComplete: true};
+      if(save) {
+        const name = document.getElementById('setupName').value.trim();
+        if(name) next.profileName=name; else delete next.profileName;
+        next.planningPreferences={minutes:Number(document.getElementById('setupMinutes').value),finish:document.getElementById('setupEnd').value};
+      }
+      if(!isDashboardState(next)) {document.getElementById('setupStatus').textContent='Check the planning preferences.';return;}
+      try {localStorage.setItem(STORAGE_KEY,JSON.stringify(next));}
+      catch {document.getElementById('setupStatus').textContent='Browser storage is unavailable. Preferences were not saved. You may close this dialog and continue temporarily.';return;}
+      state=next;freshStart=false;applyPlanningPreferences();document.getElementById('setupDialog').close();renderDashboard();
+    }
     function renderTop() {
+      document.getElementById('planningSummary').textContent = (state.planningPreferences?.minutes ?? 60)+' focus minutes · finish '+(state.planningPreferences?.finish ?? '18:00')+' (daily defaults)';
       const today = new Date();
       document.getElementById('greeting').textContent = state.profileName ? getGreeting() + ', ' + state.profileName + '.' : 'Welcome.';
       document.getElementById('nameForm').hidden = !!state.profileName;
@@ -1632,6 +1678,8 @@
         document.body.classList.remove('recovery-mode');
         document.getElementById('recoveryMessage').hidden = true;
         document.getElementById('exportBtn').disabled = false;
+        freshStart=false;
+        applyPlanningPreferences();
         renderDashboard();
       };
       reader.onerror = () => alert('The backup could not be read. Your existing data was not replaced.');
@@ -1748,6 +1796,10 @@
       state.inbox.push({id:crypto.randomUUID(),text,createdOn:localDay()});
       persist(); field.value=''; renderInbox();
     });
+    document.getElementById('editPlanning').addEventListener('click',openSetup);
+    document.getElementById('setupForm').addEventListener('submit',event=>{event.preventDefault();finishSetup(true);});
+    document.getElementById('setupSkip').addEventListener('click',()=>finishSetup(false));
+    document.getElementById('setupDialog').addEventListener('close',()=>{freshStart=false;});
     document.getElementById('dailyMinutes').addEventListener('input', () => { if(state) { renderTasks(); renderRecommendation(); renderAgenda(); } });
     document.getElementById('agendaEnd').addEventListener('change', () => { if(state) renderAgenda(); });
     document.getElementById('plannerDate').addEventListener('change', renderPlanner);
@@ -1760,7 +1812,9 @@
       message.hidden = false;
       document.getElementById('exportBtn').disabled = damagedData === null;
     } else {
+      applyPlanningPreferences();
       renderDashboard();
+      if(freshStart && !state.setupComplete) openSetup();
     }
     updateClock();
     setInterval(updateClock, 15000);

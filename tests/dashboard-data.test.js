@@ -37,3 +37,5 @@ test('rejects malformed or incomplete backups instead of accepting data that can
   backup.goals[0].progress = '<img>';
   assert.equal(isDashboardState(backup), false);
 });
+
+test('validates optional onboarding preferences without breaking legacy backups',()=>{const b=validBackup();b.setupComplete=true;b.planningPreferences={minutes:0,finish:'18:00'};assert.equal(isDashboardState(b),true);for(const bad of [{minutes:-1,finish:'18:00'},{minutes:481,finish:'18:00'},{minutes:30,finish:'25:00'},{minutes:30,finish:'9:00'}]){b.planningPreferences=bad;assert.equal(isDashboardState(b),false);}delete b.planningPreferences;b.setupComplete='yes';assert.equal(isDashboardState(b),false);});

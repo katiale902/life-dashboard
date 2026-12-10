@@ -29,6 +29,8 @@ function isDashboardState(value) {
     && Array.isArray(value.events) && value.events.every(event =>
       record(event) && text(event.id) && text(event.title) && text(event.date) && optionalText(event.time))
     && Array.isArray(value.history)
+    && (value.setupComplete === undefined || typeof value.setupComplete === "boolean")
+    && (value.planningPreferences === undefined || (record(value.planningPreferences) && Number.isInteger(value.planningPreferences.minutes) && value.planningPreferences.minutes >= 0 && value.planningPreferences.minutes <= 480 && typeof value.planningPreferences.finish === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value.planningPreferences.finish)))
     && (value.locationPreference === undefined || (record(value.locationPreference) && text(value.locationPreference.city) && value.locationPreference.city.length <= 100 && ['F','C'].includes(value.locationPreference.unit)))
     && (value.profileName === undefined || (text(value.profileName) && value.profileName.trim().length > 0 && value.profileName.length <= 60))
     && (value.categories === undefined || (Array.isArray(value.categories) && value.categories.every(c => record(c) && text(c.key) && text(c.label) && text(c.color) && /^#[0-9a-fA-F]{6}$/.test(c.color)) && new Set(value.categories.map(c=>c.key)).size === value.categories.length && value.categories.some(c=>c.key==='uncategorized')))

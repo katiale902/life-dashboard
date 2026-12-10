@@ -14,7 +14,11 @@ Today's focus picks up to three due actions that fit your time. Lower energy pla
 
 ## Proposed daily timeline
 
-Expand **Proposed daily timeline** under Today’s focus. The suggestion uses the current local time, energy-scaled focus budget, due or undated incomplete actions, and dated appointments. Finish time defaults to 18:00 and can be changed for the current session. Ten-minute buffers separate flexible actions in a free interval. Unknown appointment durations and overlapping appointments block suggestions rather than guessing. Unscheduled actions remain visible; completing an action recalculates the proposal. The timeline is a suggestion, not a saved calendar or locked plan. Existing records are preserved; fresh users start with empty goals, tasks, projects and events. No personal details are embedded.
+Expand **Proposed daily timeline** under Today’s focus. The suggestion uses the current local time, energy-scaled focus budget, due or undated incomplete actions, and dated appointments. Finish time defaults to 18:00 or the user's saved planning preference and can be changed for the current session. Ten-minute buffers separate flexible actions in a free interval. Unknown appointment durations and overlapping appointments block suggestions rather than guessing. Unscheduled actions remain visible; completing an action recalculates the proposal. The timeline is a suggestion, not a saved calendar or locked plan. Existing records are preserved; fresh users start with empty goals, tasks, projects and events. No personal details are embedded.
+
+## Personal setup
+
+New users can optionally choose a preferred name, daily focus minutes (0–480), and usual finishing time. Skip setup to use neutral defaults, or revisit **Settings → Planning preferences → Edit setup** at any time. Preferences are stored locally and included in validated JSON backups. Today starts from these defaults; temporary adjustments to today's focus and finish time do not change them. Existing users retain their records and can opt in from Settings. No account, external API, or personal information is required. Browser verification and regression execution are pending.
 
 ## Product direction
 
@@ -26,7 +30,7 @@ Open Life each morning to a proposed schedule that connects your commitments, da
 | --- | --- |
 | Goals, projects, tasks, energy, backups | Existing functionality |
 | Retro plum design, name greeting, responsive navigation | Code added |
-| Settings page (profile, location, life areas, backups) | Code added |
+| Settings page (profile, location, life areas, backups) | Implemented; optional first-run planning setup integrated; verification pending |
 | Editable category names and colors | Code added |
 | Brain dump, browser voice capture, daily habits | Code added |
 | Dated energy and completion history | Code added |
