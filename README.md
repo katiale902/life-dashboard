@@ -24,6 +24,10 @@ New users can optionally choose a preferred name, daily focus minutes (0–480),
 
 Capture a note using text or optional browser dictation. Select **Review actions** to split lines into editable suggestions; choose which to save, their estimated minutes, due dates and linked goals. Saving replaces the original inbox entry with selected tasks only after local storage succeeds. Cancel to retain the note. No AI or external parsing service is used. Goal cards calculate linked action completion, falling back to manual ratings when no actions are linked. Insights summarizes the past seven local calendar days using dated completions and recorded energy; missing ratings are not zero and duration is estimated, not tracked time. Regression tests have been added; browser and test execution remain pending.
 
+## Recurring actions and goal horizons
+
+Open **Planner → All actions** to edit, complete, reopen or delete any action, including future and unscheduled ones. Set a due date and optional daily or weekly recurrence. Completing a repeating action creates the next future occurrence on its original cadence; missed dates are skipped, and reopening a completed occurrence retains its already-created successor. Editing or deleting an occurrence affects only that record. Repeating appointments appear on matching calendar days and block the daily agenda; deleting one removes its entire series after confirmation. Individual appointment exceptions are not supported yet. Choose a daily, weekly, monthly or yearly horizon and optional target date when creating a goal. Horizons are labels, not automatically generated milestones. All data remains local. Four recurrence tests are written; execution and browser verification are pending.
+
 ## Product direction
 
 Open Life each morning to a proposed schedule that connects your commitments, daily actions and long-term goals. Designed for personal use and a small circle of invited friends.
@@ -40,8 +44,8 @@ Open Life each morning to a proposed schedule that connects your commitments, da
 | Dated energy and completion history | Seven-day review integrated; verification pending |
 | Appointment durations and energy-aware focus selection | Code added |
 | Automatic daily scheduling | Proposed timeline integrated into Today; automated and browser verification pending |
-| Daily, weekly, monthly and annual goals | Specified |
-| Birthdays, recurring schedules and holidays | Specified |
+| Daily, weekly, monthly and annual goals | Horizon and target date fields integrated; milestone breakdown pending |
+| Birthdays, recurring schedules and holidays | Daily/weekly tasks and appointments integrated; birthdays and holidays pending |
 | Location and temperature preferences | Code added; live weather pending |
 | Astrology-inspired advice | Specified; optional and non-predictive |
 | Financial tracking | Planned; manual entry first |
