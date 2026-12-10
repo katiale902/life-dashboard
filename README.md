@@ -32,6 +32,10 @@ Open **Planner → All actions** to edit, complete, reopen or delete any action,
 
 On a supported browser, open Settings → Install Life or use the browser's Add to Home Screen option. Installation requires HTTPS or localhost. After the first successful online cache setup, the public application shell is designed to work offline; personal records remain in browser storage and are not cached by the service worker. Voice recognition may need connectivity. Export backups regularly. Clearing browser storage or uninstalling may remove local records. Installation, offline reload and narrow-screen behavior have not yet been verified on devices. For each release that changes application shell assets, bump the cache version in `sw.js` and update its asset list; an updated worker activates after old tabs close. Do not use the offline shell for future authenticated responses without reviewing the caching policy.
 
+## Optional weather and local privacy
+
+In Settings → Location, explicitly search for a city, choose a matching result, then request current weather. Search and forecast requests disclose the entered city or rounded city coordinates and connection IP to Open-Meteo. No automatic geolocation, background refresh, account data transfer or persistent forecast storage. Conditions are estimates; suggestions expire after 30 minutes and never automatically reschedule actions. The free API is for non-commercial use only; review [provider terms](https://open-meteo.com/en/terms) before commercial use. Data attribution appears beside weather controls. Daily planning still works without weather. Settings → Data & backups provides a double-confirmed local reset; exported files are not removed. Browser records and backups are still unencrypted.
+
 ## Product direction
 
 Open Life each morning to a proposed schedule that connects your commitments, daily actions and long-term goals. Designed for personal use and a small circle of invited friends.
@@ -50,7 +54,7 @@ Open Life each morning to a proposed schedule that connects your commitments, da
 | Automatic daily scheduling | Proposed timeline integrated into Today; automated and browser verification pending |
 | Daily, weekly, monthly and annual goals | Horizon and target date fields integrated; milestone breakdown pending |
 | Birthdays, recurring schedules and holidays | Daily/weekly tasks and appointments integrated; birthdays and holidays pending |
-| Location and temperature preferences | Code added; live weather pending |
+| Location and temperature preferences | Optional on-demand weather and planning notes integrated; provider/browser verification pending |
 | Astrology-inspired advice | Specified; optional and non-predictive |
 | Financial tracking | Planned; manual entry first |
 | Private accounts and synchronization | Database and client module prepared; authentication, integration and isolation tests pending |
