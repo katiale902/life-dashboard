@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Life Dashboard",
+  "short_name": "Life",
+  "description": "A local-first dashboard for daily actions, energy and goals.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbf5f1",
+  "theme_color": "#fbf5f1",
+  "icons": [
+    {
+      "src": "assets/life-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
