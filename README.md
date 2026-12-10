@@ -10,7 +10,7 @@
 
 The Today view brings energy, available focus time, and daily actions into one place. Use Brain dump to capture an idea and turn it into a task. The progress overview shows completion across all saved actions.
 
-Today's focus picks up to three due actions that fit your time. Lower energy plans less of it: half your available minutes at energy 1–3, 80% at 4–6, and all of it at 7–10, and the focus line says when this scaling applies. Life areas only appear once they have a goal. Your name, location, life area names and colors, and backups live on the Settings page. Goal progress is self-rated; it is not calculated from linked actions yet.
+Today's focus picks up to three due actions that fit your time. Lower energy plans less of it: half your available minutes at energy 1–3, 80% at 4–6, and all of it at 7–10, and the focus line says when this scaling applies. Life areas only appear once they have a goal. Your name, location, life area names and colors, and backups live on the Settings page. Goal cards show linked action completion when actions are linked, otherwise the saved self-rating. This is a measure of action completion, not proof of achieving the goal.
 
 ## Proposed daily timeline
 
@@ -19,6 +19,10 @@ Expand **Proposed daily timeline** under Today’s focus. The suggestion uses th
 ## Personal setup
 
 New users can optionally choose a preferred name, daily focus minutes (0–480), and usual finishing time. Skip setup to use neutral defaults, or revisit **Settings → Planning preferences → Edit setup** at any time. Preferences are stored locally and included in validated JSON backups. Today starts from these defaults; temporary adjustments to today's focus and finish time do not change them. Existing users retain their records and can opt in from Settings. No account, external API, or personal information is required. Browser verification and regression execution are pending.
+
+## Capture, goals and weekly review
+
+Capture a note using text or optional browser dictation. Select **Review actions** to split lines into editable suggestions; choose which to save, their estimated minutes, due dates and linked goals. Saving replaces the original inbox entry with selected tasks only after local storage succeeds. Cancel to retain the note. No AI or external parsing service is used. Goal cards calculate linked action completion, falling back to manual ratings when no actions are linked. Insights summarizes the past seven local calendar days using dated completions and recorded energy; missing ratings are not zero and duration is estimated, not tracked time. Regression tests have been added; browser and test execution remain pending.
 
 ## Product direction
 
@@ -32,8 +36,8 @@ Open Life each morning to a proposed schedule that connects your commitments, da
 | Retro plum design, name greeting, responsive navigation | Code added |
 | Settings page (profile, location, life areas, backups) | Implemented; optional first-run planning setup integrated; verification pending |
 | Editable category names and colors | Code added |
-| Brain dump, browser voice capture, daily habits | Code added |
-| Dated energy and completion history | Code added |
+| Brain dump, browser voice capture, daily habits | Implemented; editable multi-action review integrated; verification pending |
+| Dated energy and completion history | Seven-day review integrated; verification pending |
 | Appointment durations and energy-aware focus selection | Code added |
 | Automatic daily scheduling | Proposed timeline integrated into Today; automated and browser verification pending |
 | Daily, weekly, monthly and annual goals | Specified |
