@@ -953,12 +953,12 @@
       <p class="muted">What would make your life meaningfully better?</p>
 
       <div class="form-group">
-        <label>Goal</label>
+        <label for="goalName">Goal</label>
         <input id="goalName" placeholder="Become debt free" />
       </div>
 
       <div class="form-group">
-        <label>Life area</label>
+        <label for="goalArea">Life area</label>
         <select id="goalArea">
           <option value="finance">Finance</option>
           <option value="business">Business</option>
@@ -970,7 +970,7 @@
 
       <div class="form-group">
         <label for="goalPeriod">Goal horizon</label><select id="goalPeriod"><option value="any">No fixed period</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select><label for="goalDue">Target date (optional)</label><input type="date" id="goalDue">
-        <label>Why does it matter?</label>
+        <label for="goalDescription">Why does it matter?</label>
         <textarea id="goalDescription" placeholder="Describe what success looks like..."></textarea>
       </div>
 
@@ -987,12 +987,12 @@
       <p class="muted">A project is a cluster of actions that moves a goal forward.</p>
 
       <div class="form-group">
-        <label>Project</label>
+        <label for="projectName">Project</label>
         <input id="projectName" placeholder="Emergency fund reset" />
       </div>
 
       <div class="form-group">
-        <label>Linked goal</label>
+        <label for="projectGoal">Linked goal</label>
         <select id="projectGoal"></select>
       </div>
 
@@ -1009,17 +1009,17 @@
       <p class="muted">Make it specific and easy to complete.</p>
 
       <div class="form-group">
-        <label>Action</label>
+        <label for="taskName">Action</label>
         <input id="taskName" placeholder="Review spending for the week" />
       </div>
 
       <div class="form-group">
-        <label>Goal</label>
+        <label for="taskGoal">Goal</label>
         <select id="taskGoal"></select>
       </div>
 
       <div class="form-group">
-        <label>Estimated time</label>
+        <label for="taskTime">Estimated time</label>
         <input id="taskTime" type="number" min="1" max="480" step="1" value="25" /><label for="taskDue">Due date</label><input id="taskDue" type="date"><label for="taskRepeat">Repeat after completion</label><select id="taskRepeat"><option value="none">Never</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select>
       </div>
 
@@ -1034,15 +1034,15 @@
     <div class="modal-box">
       <h2>Add a plan item</h2>
       <div class="form-group">
-        <label>Title</label>
+        <label for="eventTitle">Title</label>
         <input id="eventTitle" placeholder="Deep work session" />
       </div>
       <div class="form-group">
-        <label>Date</label>
+        <label for="eventDate">Date</label>
         <input id="eventDate" type="date" />
       </div>
       <div class="form-group">
-        <label>Time</label>
+        <label for="eventTime">Time</label>
         <input id="eventTime" type="time" /><label for="eventDuration">Duration (minutes)</label><input id="eventDuration" type="number" min="1" max="1440" value="60" /><label for="eventRepeat">Repeat appointment</label><select id="eventRepeat"><option value="none">Never</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select>
       </div>
       <div class="modal-actions">
@@ -1491,7 +1491,7 @@
           <div class="check done" aria-hidden="true"></div>
           <div>
             <div class="task-name">${escapeHtml(event.title)}</div>
-            <div class="task-meta"><span>${escapeHtml(event.time || 'All day')}</span><span>${escapeHtml(event.duration ? event.duration + ' min' : 'Duration not set')}</span></div>
+            <div class="task-meta"><span>${escapeHtml(event.time || 'All day')}</span><span>${escapeHtml(Number.isInteger(event.duration) && event.duration>0 ? event.duration + ' min' : 'Duration not set')}</span></div>
           </div>
           <button class="secondary" data-delete-event="${escapeHtml(event.id)}" style="padding: 7px 10px; font-size: 0.7rem;">${event.repeat && event.repeat !== "none" ? "Delete series" : "Delete"}</button>
         `;
@@ -1792,6 +1792,7 @@
     function importBackup(event) {
       const file = event.target.files?.[0];
       if (!file) return;
+      if(file.size>10*1024*1024){alert('Backup exceeds the 10 MiB import limit. Existing data was not changed.');event.target.value='';return;}
       const reader = new FileReader();
       reader.onload = () => {
         let parsed;
