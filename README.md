@@ -75,3 +75,7 @@ See [daily autoplan](docs/DAILY_AUTOPLANNER.md), [goal periods](docs/GOAL_PERIOD
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Design standard
+
+See [DESIGN.md](DESIGN.md) for the project-specific visual contract and [portfolio UI/UX workflow](.agents/skills/portfolio-ui-ux/SKILL.md) for interface changes and review.
