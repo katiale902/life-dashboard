@@ -12,6 +12,10 @@ The Today view brings energy, available focus time, and daily actions into one p
 
 Today's focus picks up to three due actions that fit your time. Lower energy plans less of it: half your available minutes at energy 1–3, 80% at 4–6, and all of it at 7–10, and the focus line says when this scaling applies. Life areas only appear once they have a goal. Your name, location, life area names and colors, and backups live on the Settings page. Goal cards show linked action completion when actions are linked, otherwise the saved self-rating. This is a measure of action completion, not proof of achieving the goal.
 
+**Want to help?** [Try the mobile planner and report accessibility issues](https://github.com/katiale902/life-dashboard/issues/18). A short report with fictional tasks and your browser or device details is a useful first contribution.
+
+[More projects by Katia](https://github.com/katiale902)
+
 ## Proposed daily timeline
 
 Expand **Proposed daily timeline** under Today’s focus. The suggestion uses the current local time, energy-scaled focus budget, due or undated incomplete actions, and dated appointments. Finish time defaults to 18:00 or the user's saved planning preference and can be changed for the current session. Ten-minute buffers separate flexible actions in a free interval. Unknown appointment durations and overlapping appointments block suggestions rather than guessing. Unscheduled actions remain visible; completing an action recalculates the proposal. The timeline is a suggestion, not a saved calendar or locked plan. Existing records are preserved; fresh users start with empty goals, tasks, projects and events. No personal details are embedded.
